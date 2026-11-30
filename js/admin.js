@@ -1318,20 +1318,26 @@
   }
   const ERROS_EQUIPA = { repetido: "Esse código já está a ser usado. Escolhe outro.", codigo: "O código tem de ter 6 a 8 números.", nome: "Escreve o nome da pessoa.", limite: "Máximo de 20 códigos.", proibido: "Só o dono pode gerir a equipa.", sessao: "A sessão terminou. Entra outra vez.", rede: "Sem internet. Tenta outra vez." };
   const erroEquipa = (r) => toast(ERROS_EQUIPA[r.erro] || "Não foi possível guardar. Tenta outra vez.", true);
+  let eqAviso = null, eqEditar = null;   // { nome, codigo } acabado de guardar | id em edição
   views.equipa = async () => {
     setHeader("Equipa", "Cria um código para cada pessoa da loja. Entram em “Equipa” só com o código.");
     $("#view").innerHTML = `<div class="empty">A carregar…</div>`;
     const r = await equipaApi("listar");
     if (route() !== "equipa") return;
     const lista = r.equipa || [];
+    const aviso = eqAviso; eqAviso = null;
     $("#view").innerHTML = `
+      ${aviso ? `<div class="card" style="border:2px solid #16a34a;background:#f0fdf4;margin-bottom:14px"><div class="card__body">
+        <p style="margin:0">✅ Código de <b>${esc(aviso.nome)}</b> guardado: <b style="font-size:20px;letter-spacing:.15em">${esc(aviso.codigo)}</b></p>
+        <small class="muted">Diz este código à pessoa em mão. Quando saíres desta página deixa de aparecer.</small>
+      </div></div>` : ""}
       <div class="two">
         <div class="card"><div class="card__head"><h3>Novo código</h3></div><div class="card__body">
           <form class="form" id="eqForm">
             <div class="field"><label>Nome da pessoa</label><input name="nome" maxlength="40" placeholder="Ex.: Ana" required></div>
             <div class="field"><label>Código (6 a 8 números)</label>
-              <div class="row"><input name="codigo" inputmode="numeric" maxlength="8" pattern="\\d{6,8}" value="${codigoNovo()}" required><button type="button" class="btn btn--ghost btn--sm" id="eqGerar">Gerar outro</button></div>
-              <small>Diz o código à pessoa em mão. Depois de guardar, ninguém o consegue ver outra vez — nem tu.</small></div>
+              <div class="row"><input name="codigo" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Escreve 6 a 8 números"><button type="button" class="btn btn--ghost btn--sm" id="eqGerar">Gerar um</button></div>
+              <small>Escreve o código que quiseres ou carrega em "Gerar um". Depois de guardar aparece uma vez para o dares à pessoa.</small></div>
             <button class="btn btn--dark" type="submit">${I.plus} Criar código</button>
           </form>
         </div></div>
@@ -1340,11 +1346,33 @@
             <span class="thumb" style="background:#111;color:#fff">${esc((m.nome || "?").slice(0, 1).toUpperCase())}</span>
             <div class="list__main"><strong>${esc(m.nome)}</strong><span>Último acesso: ${esc(dataCurta(m.ultimo_acesso))}</span></div>
             <div class="actions"><button class="btn btn--ghost btn--sm" data-eq-mudar="${esc(m.user_id)}">Trocar código</button><button class="btn btn--danger btn--sm" data-eq-apagar="${esc(m.user_id)}" data-nome="${esc(m.nome)}">${I.trash} Tirar acesso</button></div>
-          </li>`).join("")}</ul>` : `<p class="muted">Ainda não há códigos. Cria um para cada pessoa da loja.</p>`}
+          </li>${eqEditar === m.user_id ? `<li style="display:block;background:#faf6f0;border-radius:10px;padding:10px 12px">
+            <form class="form" id="eqTroca" data-id="${esc(m.user_id)}" data-nome="${esc(m.nome)}">
+              <label><b>Novo código para ${esc(m.nome)}</b> (6 a 8 números)</label>
+              <div class="row"><input name="codigo" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Escreve o novo código"><button type="button" class="btn btn--ghost btn--sm" data-eq-gerar>Gerar um</button></div>
+              <div class="row"><button class="btn btn--dark btn--sm" type="submit">${I.check} Guardar código</button><button class="btn btn--ghost btn--sm" type="button" data-eq-cancelar>Cancelar</button></div>
+              <small class="muted">O código antigo deixa de funcionar e ${esc(m.nome)} sai do painel em todos os aparelhos.</small>
+            </form></li>` : ""}`).join("")}</ul>` : `<p class="muted">Ainda não há códigos. Cria um para cada pessoa da loja.</p>`}
           <small class="muted">A equipa pode: produtos, fotos, stock, packs, página inicial, encomendas, opiniões e o botão 🚨. Não pode: dados da loja, apagar coisas, cópias de segurança nem esta página.</small>
         </div></div>
       </div>`;
     $("#eqGerar").addEventListener("click", () => { $("#eqForm").elements.codigo.value = codigoNovo(); });
+    const troca = $("#eqTroca");
+    if (troca) {
+      troca.elements.codigo.focus();
+      troca.querySelector("[data-eq-gerar]").addEventListener("click", () => { troca.elements.codigo.value = codigoNovo(); });
+      troca.querySelector("[data-eq-cancelar]").addEventListener("click", () => { eqEditar = null; views.equipa(); });
+      troca.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const codigo = troca.elements.codigo.value.trim(), nome = troca.dataset.nome;
+        if (!/^\d{6,8}$/.test(codigo)) return toast(ERROS_EQUIPA.codigo, true);
+        const b = troca.querySelector("[type=submit]"); b.disabled = true; b.textContent = "A guardar…";
+        const res = await equipaApi("mudar", { id: troca.dataset.id, codigo });
+        if (!res.ok) { b.disabled = false; b.textContent = "Guardar código"; return erroEquipa(res); }
+        eqEditar = null; eqAviso = { nome, codigo };
+        toast("Código trocado"); views.equipa();
+      });
+    }
     $("#eqForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const f = e.target.elements, nome = f.nome.value.trim(), codigo = f.codigo.value.trim();
@@ -1354,6 +1382,7 @@
       const res = await equipaApi("criar", { nome, codigo });
       b.disabled = false;
       if (!res.ok) return erroEquipa(res);
+      eqAviso = { nome, codigo };
       toast(`Código criado para ${nome}`); views.equipa();
     });
   };
@@ -1549,13 +1578,7 @@ const PACKS = ${J(db.packs)};
       return;
     }
     if (t.matches("[data-demo-orders]")) return demoOrders();
-    if (t.dataset.eqMudar) {
-      const codigo = (prompt("Novo código (6 a 8 números).\nQuem usava o código antigo sai do painel.", codigoNovo()) || "").trim();
-      if (!codigo) return;
-      if (!/^\d{6,8}$/.test(codigo)) return toast(ERROS_EQUIPA.codigo, true);
-      equipaApi("mudar", { id: t.dataset.eqMudar, codigo }).then(r => { if (!r.ok) return erroEquipa(r); toast("Código trocado"); views.equipa(); });
-      return;
-    }
+    if (t.dataset.eqMudar) { eqEditar = eqEditar === t.dataset.eqMudar ? null : t.dataset.eqMudar; return views.equipa(); }
     if (t.dataset.eqApagar) {
       if (!confirm(`Tirar o acesso a ${t.dataset.nome}? Sai do painel em todos os aparelhos.`)) return;
       equipaApi("apagar", { id: t.dataset.eqApagar }).then(r => { if (!r.ok) return erroEquipa(r); toast("Acesso retirado"); views.equipa(); });
