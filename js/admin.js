@@ -1245,8 +1245,11 @@
             <small class="muted">A Lei do Tabaco (Lei 37/2007, art. 15.º e 16.º) proíbe vender e anunciar tabaco e produtos à base de plantas para fumar pela internet. Desligar esconde-as do site sem as apagar: continuam aqui no painel e voltam com um toque.</small>
           </div></div></div>
           <div class="card"><div class="card__head"><h3>Segurança</h3></div><div class="card__body"><div class="form">
-            ${LIVE ? `<div class="field"><label>Nova palavra-passe</label><input id="newPass" type="password" autocomplete="new-password" placeholder="Mínimo 10 caracteres"><small>Sessão iniciada como ${esc(session?.user?.email || "")}.</small></div>
-            <button class="btn btn--ghost btn--sm" id="changePass" type="button">Mudar palavra-passe</button>`
+            ${LIVE ? `<div class="field"><label>Palavra-passe atual</label><input id="curPass" type="password" autocomplete="current-password" placeholder="A que usas agora"><small>Sessão iniciada como ${esc(session?.user?.email || "")}.</small></div>
+            <div class="field"><label>Nova palavra-passe</label><input id="newPass" type="password" autocomplete="new-password" placeholder="Mínimo 10 caracteres"></div>
+            <div class="field"><label>Repetir a nova palavra-passe</label><input id="newPass2" type="password" autocomplete="new-password" placeholder="Escreve outra vez"></div>
+            <p class="login__err" id="passErr" hidden style="margin:0 0 8px!important"></p>
+            <button class="btn btn--dark btn--sm" id="changePass" type="button">Mudar palavra-passe</button>`
             : `<div class="field"><label>PIN de acesso ao painel</label><input id="newPin" type="password" inputmode="numeric" maxlength="8" placeholder="Novo PIN (4 a 8 números)"><small>Na demonstração o PIN é 1234.</small></div>`}
           </div></div></div>
         </div>
@@ -1284,11 +1287,33 @@
       mudarEmergencia(ligar, ligar ? "Essências escondidas do site" : "Essências visíveis no site").then(ok => { if (ok) avisarLojas(); views.loja(); pintarEmerg(); });
     });
     $("#changePass")?.addEventListener("click", async () => {
-      const pw = $("#newPass").value;
-      if (pw.length < 10) return toast("A palavra-passe deve ter pelo menos 10 caracteres", true);
-      const { error } = await sb.auth.updateUser({ password: pw });
-      $("#newPass").value = "";
-      toast(error ? "Não foi possível mudar a palavra-passe" : "Palavra-passe alterada", !!error);
+      const cur = $("#curPass").value, pw = $("#newPass").value, pw2 = $("#newPass2").value;
+      const erro = (m) => { const e = $("#passErr"); e.textContent = m; e.hidden = false; toast(m, true); };
+      $("#passErr").hidden = true;
+      if (!cur) return erro("Escreve a palavra-passe atual.");
+      if (pw.length < 10) return erro("A nova palavra-passe deve ter pelo menos 10 caracteres.");
+      if (pw !== pw2) return erro("As duas novas palavras-passe não são iguais.");
+      if (pw === cur) return erro("A nova palavra-passe tem de ser diferente da atual.");
+      const b = $("#changePass"); b.disabled = true; b.textContent = "A mudar…";
+      try {
+        // confirma a palavra-passe atual (renova a sessão: o Supabase exige um login recente)
+        const email = session?.user?.email || "";
+        const re = await sb.auth.signInWithPassword({ email, password: cur });
+        if (re.error) return erro("A palavra-passe atual está errada.");
+        session = re.data.session;
+        const { error } = await sb.auth.updateUser({ password: pw });
+        if (error) {
+          console.error(error);
+          const c = error.code || "", m = String(error.message || "");
+          return erro(c === "weak_password" || /weak|characters/i.test(m) ? "Palavra-passe fraca: junta letras maiúsculas, minúsculas, números e símbolos."
+            : c === "same_password" || /different from the old/i.test(m) ? "A nova palavra-passe tem de ser diferente da atual."
+            : c === "reauthentication_needed" || /reauthentication/i.test(m) ? "O Supabase pede confirmação extra. Avisa o Franco (código: reauthentication)."
+            : `Não foi possível mudar a palavra-passe (${c || m || "erro"}).`);
+        }
+        ["#curPass", "#newPass", "#newPass2"].forEach(s => $(s).value = "");
+        toast("Palavra-passe alterada ✅ Usa a nova da próxima vez que entrares.");
+      } catch (err) { console.error(err); erro("Sem ligação. Verifica a internet e tenta outra vez."); }
+      finally { b.disabled = false; b.textContent = "Mudar palavra-passe"; }
     });
   };
 
