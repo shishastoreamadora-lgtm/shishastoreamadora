@@ -85,6 +85,20 @@ Deno.serve(async (req) => {
   };
 
   try {
+    // Dono muda a própria palavra-passe: confirma a atual e muda no servidor
+    // (não depende da sessão do navegador nem da "confirmação extra" do Supabase)
+    if (acao === "senha") {
+      const atual = String(body.atual || ""), nova = String(body.nova || "");
+      if (nova.length < 10) return json({ erro: "curta" }, 400);
+      const email = who!.data.user!.email || "";
+      const pub = createClient(URL, ANON, opts);
+      const chk = await pub.auth.signInWithPassword({ email, password: atual });
+      if (chk.error) return json({ erro: "atual" }, 401);
+      await pub.auth.signOut().catch(() => {});
+      const up = await admin.auth.admin.updateUserById(uid, { password: nova });
+      if (up.error) { console.error(up.error); return json({ erro: (up.error as { code?: string }).code || "servidor", msg: up.error.message }, 400); }
+      return json({ ok: true });
+    }
     if (acao === "listar") {
       const l = await admin.from("equipa_codigos").select("user_id,nome,criado,ultimo_acesso").order("criado");
       if (l.error) throw l.error;
