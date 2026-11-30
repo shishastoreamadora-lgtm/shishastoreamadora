@@ -262,9 +262,16 @@
     PAPEL = r.data.papel; QUEM = PAPEL === "dono" ? "Dono" : (r.data.nome || "Equipa");
     return true;
   }
+  // tocar em "Dono" no menu leva direto a mudar a palavra-passe
+  $("#who")?.addEventListener("click", () => {
+    if (PAPEL !== "dono") return;
+    $("#side").classList.remove("is-open"); $("#overlay").classList.remove("is-on");
+    const ir = () => { const c = $("#seguranca"); if (c) { c.scrollIntoView({ block: "start" }); window.scrollBy(0, -12); $("#curPass")?.focus({ preventScroll: true }); } };
+    if (route() === "loja") ir(); else { location.hash = "#/loja"; setTimeout(ir, 450); }
+  });
   function pintarPapel() {
     document.body.classList.toggle("is-equipa", EQUIPA());
-    const w = $("#who"); if (w) w.innerHTML = !PAPEL ? "" : EQUIPA() ? `<span>👥</span><span><b>${esc(QUEM)}</b><small>Equipa</small></span>` : `<span>👑</span><span><b>Dono</b><small>Acesso total</small></span>`;
+    const w = $("#who"); if (w) w.innerHTML = !PAPEL ? "" : EQUIPA() ? `<span>👥</span><span><b>${esc(QUEM)}</b><small>Equipa</small></span>` : `<span>👑</span><span><b>Dono</b><small>Mudar a minha palavra-passe ›</small></span>`;
   }
   function sairLocal() { sessionStorage.removeItem("ss_admin"); sessionStorage.removeItem("ss_quem"); }
   async function showApp() {
@@ -1244,7 +1251,7 @@
             <label class="switch"><input type="checkbox" id="precoEss" ${s.precoEssencias ? "checked" : ""}><i></i><span><b>Mostrar os preços das essências</b><small>${s.precoEssencias ? "Os preços aparecem no site." : "Sem preço: o site mostra \"Sob consulta\" e o cliente pergunta na encomenda."}</small></span></label>
             <small class="muted">A Lei do Tabaco (Lei 37/2007, art. 15.º e 16.º) proíbe vender e anunciar tabaco e produtos à base de plantas para fumar pela internet. Desligar esconde-as do site sem as apagar: continuam aqui no painel e voltam com um toque.</small>
           </div></div></div>
-          <div class="card"><div class="card__head"><h3>Segurança</h3></div><div class="card__body"><div class="form">
+          <div class="card" id="seguranca"><div class="card__head"><h3>Segurança</h3></div><div class="card__body"><div class="form">
             ${LIVE ? `<div class="field"><label>Palavra-passe atual</label><input id="curPass" type="password" autocomplete="current-password" placeholder="A que usas agora"><small>Sessão iniciada como ${esc(session?.user?.email || "")}.</small></div>
             <div class="field"><label>Nova palavra-passe</label><input id="newPass" type="password" autocomplete="new-password" placeholder="Mínimo 10 caracteres"></div>
             <div class="field"><label>Repetir a nova palavra-passe</label><input id="newPass2" type="password" autocomplete="new-password" placeholder="Escreve outra vez"></div>
