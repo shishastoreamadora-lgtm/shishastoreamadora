@@ -283,7 +283,7 @@
     }
     render();
   }
-  function loginError(msg) { const e = $("#loginErr"); e.textContent = msg; e.hidden = false; const c = $(".login__card"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); }
+  function loginError(msg) { const e = $("#loginErr"); e.style.color = ""; e.textContent = msg; e.hidden = false; const c = $(".login__card"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); }
   let tries = 0;
   async function entrarEquipa() {
     const codigo = $("#codigo").value.trim();
@@ -1296,19 +1296,19 @@
       if (pw === cur) return erro("A nova palavra-passe tem de ser diferente da atual.");
       const b = $("#changePass"); b.disabled = true; b.textContent = "A mudar…";
       try {
-        // confirma a palavra-passe atual (renova a sessão: o Supabase exige um login recente)
-        const email = session?.user?.email || "";
-        const re = await sb.auth.signInWithPassword({ email, password: cur });
-        if (re.error) return erro("A palavra-passe atual está errada.");
-        session = re.data.session;
-        const { error } = await sb.auth.updateUser({ password: pw });
-        if (error) {
-          console.error(error);
-          const c = error.code || "", m = String(error.message || "");
-          return erro(c === "weak_password" || /weak|characters/i.test(m) ? "Palavra-passe fraca: junta letras maiúsculas, minúsculas, números e símbolos."
+        // muda no servidor (função "equipa"): confirma a atual e grava a nova
+        let r = await equipaApi("senha", { atual: cur, nova: pw });
+        if (r.erro === "acao") r = await mudarSenhaNoNavegador(cur, pw);   // servidor ainda sem esta função: plano B
+        if (!r.ok) {
+          console.error(r);
+          const c = r.erro || "", m = String(r.msg || "");
+          return erro(c === "atual" ? "A palavra-passe atual está errada."
+            : c === "curta" ? "A nova palavra-passe deve ter pelo menos 10 caracteres."
+            : c === "weak_password" || /weak|characters/i.test(m) ? "Palavra-passe fraca: junta letras maiúsculas, minúsculas, números e símbolos."
             : c === "same_password" || /different from the old/i.test(m) ? "A nova palavra-passe tem de ser diferente da atual."
-            : c === "reauthentication_needed" || /reauthentication/i.test(m) ? "O Supabase pede confirmação extra. Avisa o Franco (código: reauthentication)."
-            : `Não foi possível mudar a palavra-passe (${c || m || "erro"}).`);
+            : c === "sessao" ? "A sessão terminou. Sai, entra outra vez e repete."
+            : c === "rede" ? "Sem ligação. Verifica a internet e tenta outra vez."
+            : `Não foi possível mudar a palavra-passe (${c || "erro"}).`);
         }
         ["#curPass", "#newPass", "#newPass2"].forEach(s => $(s).value = "");
         toast("Palavra-passe alterada ✅ Usa a nova da próxima vez que entrares.");
@@ -1316,6 +1316,53 @@
       finally { b.disabled = false; b.textContent = "Mudar palavra-passe"; }
     });
   };
+
+  // Plano B: confirma a atual (login recente) e muda pelo próprio navegador
+  async function mudarSenhaNoNavegador(atual, nova) {
+    const email = session?.user?.email || "";
+    const re = await sb.auth.signInWithPassword({ email, password: atual });
+    if (re.error) return { erro: "atual" };
+    session = re.data.session;
+    const { error } = await sb.auth.updateUser({ password: nova });
+    return error ? { erro: error.code || "servidor", msg: error.message } : { ok: true };
+  }
+
+  /* ---------- Recuperar a palavra-passe do dono por email ---------- */
+  $("#esqueci")?.addEventListener("click", async () => {
+    const email = $("#email").value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return loginError("Escreve primeiro o teu email e depois toca em “Esqueci-me da palavra-passe”.");
+    const b = $("#esqueci"); b.disabled = true;
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/admin` });
+    b.disabled = false;
+    if (error) { console.error(error); return loginError(/rate|seconds|limit/i.test(error.message || "") ? "Já pediste há pouco. Espera alguns minutos e tenta outra vez." : "Não foi possível enviar o email. Tenta outra vez."); }
+    const e = $("#loginErr"); e.textContent = "📧 Se o email estiver certo, vais receber um link para criar uma palavra-passe nova. Vê também o spam."; e.hidden = false; e.style.color = "#166534";
+  });
+  function mostrarRecuperacao() {
+    if ($("#recuperar")) return;
+    const d = document.createElement("div");
+    d.id = "recuperar"; d.className = "login"; d.style.cssText = "position:fixed;inset:0;z-index:100";
+    d.innerHTML = `<form class="login__card" id="recForm">
+      <h1>Nova palavra-passe</h1>
+      <p class="muted">Escolhe a tua nova palavra-passe de dono (mínimo 10 caracteres).</p>
+      <input type="password" class="login__field" id="recPass" placeholder="Nova palavra-passe" autocomplete="new-password">
+      <input type="password" class="login__field" id="recPass2" placeholder="Repetir" autocomplete="new-password">
+      <p class="login__err" id="recErr" hidden></p>
+      <button class="btn btn--dark btn--block" type="submit">Guardar palavra-passe</button>
+    </form>`;
+    document.body.appendChild(d);
+    $("#recForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const p1 = $("#recPass").value, p2 = $("#recPass2").value, err = $("#recErr");
+      const falha = (m) => { err.textContent = m; err.hidden = false; };
+      if (p1.length < 10) return falha("Mínimo 10 caracteres.");
+      if (p1 !== p2) return falha("As duas palavras-passe não são iguais.");
+      const { error } = await sb.auth.updateUser({ password: p1 });
+      if (error) { console.error(error); return falha(/weak/i.test(error.message || "") ? "Palavra-passe fraca: junta maiúsculas, números e símbolos." : `Não foi possível guardar (${error.code || error.message}).`); }
+      d.remove(); history.replaceState(null, "", location.pathname);
+      toast("Palavra-passe alterada ✅"); showApp();
+    });
+  }
+  if (LIVE) sb.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") mostrarRecuperacao(); });
 
   /* ---------- EQUIPA (só o dono): códigos de acesso ---------- */
   const dataCurta = (iso) => iso ? new Date(iso).toLocaleString("pt-PT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "Nunca";

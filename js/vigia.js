@@ -1,3 +1,5 @@
+// Link de recuperação da palavra-passe do dono que caia na loja: leva-o para o painel
+if (/type=recovery/.test(location.hash)) location.replace("/admin" + location.hash);
 /* =========================================================
    Vigia do botão de emergência (painel → 🚨 Emergência)
    Quando o painel esconde/mostra as essências, todas as lojas abertas
