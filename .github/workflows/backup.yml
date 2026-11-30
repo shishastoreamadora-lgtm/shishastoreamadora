@@ -25,16 +25,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Verificar segredos
+        id: segredos
         env:
           DB: ${{ secrets.SUPABASE_DB_URL }}
           PP: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           if [ -z "$DB" ] || [ -z "$PP" ]; then
-            echo "::error::Faltam os segredos SUPABASE_DB_URL e/ou BACKUP_PASSPHRASE (ver comentário no topo do ficheiro)."
-            exit 1
+            # ainda não configurado: avisa sem falhar (não manda emails de erro todas as semanas)
+            echo "::warning::Cópia de segurança ainda não ativada: faltam os segredos SUPABASE_DB_URL e BACKUP_PASSPHRASE (ver comentário no topo do ficheiro)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Instalar pg_dump 17
+        if: steps.segredos.outputs.ok == 'true'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq postgresql-common
@@ -42,6 +47,7 @@ jobs:
           sudo apt-get install -y -qq postgresql-client-17
 
       - name: Exportar e cifrar
+        if: steps.segredos.outputs.ok == 'true'
         env:
           DB: ${{ secrets.SUPABASE_DB_URL }}
           PP: ${{ secrets.BACKUP_PASSPHRASE }}
@@ -56,6 +62,7 @@ jobs:
           ls -lh "$F"
 
       - name: Guardar cópia
+        if: steps.segredos.outputs.ok == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.FILE }}
