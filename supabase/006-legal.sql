@@ -5,8 +5,7 @@
 --     as essências ao público (não só o site). Os produtos ocultos também ficam
 --     privados. O painel (dono e equipa) continua a ver tudo. Nada é apagado.
 --  2) Dados legais da empresa guardados na base de dados
---  3) Encomendas com mais de 2 anos apagadas sozinhas (prazo da Política de
---     privacidade); o IP codificado das opiniões também
+--  Executado a 23/12/2026.
 -- =========================================================
 
 -- 1) Leitura do catálogo
@@ -28,13 +27,3 @@ update public.settings set store = store
   || case when coalesce(store ->> 'conservatoria', '') = '' then '{"conservatoria":"Loures"}'::jsonb else '{}'::jsonb end
   || case when coalesce(store ->> 'email', '') = '' then '{"email":"shishastoreamadora@gmail.com"}'::jsonb else '{}'::jsonb end
 where id = 1;
-
--- 3) Limpeza automática (todos os dias às 04:10)
-create extension if not exists pg_cron;
-create or replace function public.limpar_dados_antigos()
-returns void language sql security definer set search_path = public as $$
-  delete from public.orders where created_at < now() - interval '2 years';
-  update public.reviews set ip_hash = null where ip_hash is not null and created_at < now() - interval '2 years';
-$$;
-revoke all on function public.limpar_dados_antigos() from public, anon, authenticated;
-select cron.schedule('limpar-dados-antigos', '10 4 * * *', 'select public.limpar_dados_antigos()');
