@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Shisha Store Amadora — Shishas, Essências, Carvão e Acessórios</title>
-  <meta name="description" content="Shisha Store na Amadora (Venda Nova): shishas Amy Deluxe, Adalya, Wookah, Crystalia, essências Adalya, carvão de coco, Kaloud e acessórios ao melhor preço.">
+  <title>Shisha Store Amadora — Shishas, Carvão e Acessórios</title>
+  <meta name="description" content="Loja de shishas, carvão e acessórios na Venda Nova, Amadora. Reserva online e levanta na loja. Só para maiores de 18 anos.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#111111">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://images.unsplash.com https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://maps.google.com https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
-  <script src="js/frame-guard.js?v=20261201b"></script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <script src="js/frame-guard.js?v=20261223a"></script>
   <link rel="canonical" href="https://shishastoreamadora.pt/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Shisha Store Amadora">
-  <meta property="og:title" content="Shisha Store Amadora — Shishas, Essências e Acessórios">
-  <meta property="og:description" content="Shishas Amy Deluxe, Adalya, Wookah e Crystalia, essências Adalya, carvão e acessórios. Loja na Venda Nova, Amadora. Encomenda pelo WhatsApp.">
+  <meta property="og:title" content="Shisha Store Amadora — Shishas, Carvão e Acessórios">
+  <meta property="og:description" content="Loja de shishas, carvão e acessórios na Venda Nova, Amadora. Reserva online e levanta na loja.">
   <meta property="og:image" content="https://shishastoreamadora.pt/img/og-image.jpg">
   <meta property="og:locale" content="pt_PT">
   <meta name="twitter:card" content="summary_large_image">
@@ -23,6 +23,8 @@
     "@context": "https://schema.org",
     "@type": "Store",
     "name": "Shisha Store Amadora",
+    "legalName": "Espirito Mourisco Unipessoal, Lda.",
+    "vatID": "PT508646812",
     "url": "https://shishastoreamadora.pt/",
     "image": "https://shishastoreamadora.pt/img/og-image.jpg",
     "logo": "https://shishastoreamadora.pt/img/logo-h.png",
@@ -38,8 +40,8 @@
   </script>
   <link rel="icon" type="image/png" href="img/logo-icon.png">
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/fonts.css?v=20261201b">
-  <link rel="stylesheet" href="css/styles.css?v=20261201b">
+  <link rel="stylesheet" href="css/fonts.css?v=20261223a">
+  <link rel="stylesheet" href="css/styles.css?v=20261223a">
 </head>
 <body>
 
@@ -48,7 +50,7 @@
     <div class="age-card">
       <div class="logo logo--dark" aria-hidden="true"></div>
       <h2>Tens 18 anos ou mais?</h2>
-      <p>Este site contém produtos de tabaco destinados apenas a maiores de 18 anos.</p>
+      <p>Este site contém artigos destinados apenas a maiores de 18 anos.</p>
       <div class="age-actions">
         <button class="btn btn--ghost" id="ageNo">Não</button>
         <button class="btn btn--dark" id="ageYes">Sim, tenho 18+</button>
@@ -76,7 +78,6 @@
 
       <nav class="nav" id="nav" aria-label="Categorias">
         <a href="#/shishas" data-route="shishas">Shishas</a>
-        <a href="#/essencias" data-route="essencias">Essências</a>
         <a href="#/carvao" data-route="carvao">Carvão</a>
         <a href="#/acessorios" data-route="acessorios">Acessórios</a>
         <div class="nav__more">
@@ -110,7 +111,7 @@
     <!-- PESQUISA -->
     <div class="searchbar" id="searchbar" hidden>
       <div class="container">
-        <input type="search" id="searchInput" placeholder="Pesquisar shishas, sabores, carvão, Kaloud…" autocomplete="off">
+        <input type="search" id="searchInput" placeholder="Pesquisar shishas, carvão, Kaloud…" autocomplete="off">
         <div class="search-results" id="searchResults"></div>
       </div>
     </div>
@@ -125,7 +126,6 @@
     <nav class="mobile-nav">
       <a href="#/">Início</a>
       <a href="#/shishas">Shishas</a>
-      <a href="#/essencias">Essências</a>
       <a href="#/carvao">Carvão</a>
       <a href="#/acessorios">Acessórios</a>
       <a href="#/packs">Packs</a>
@@ -151,13 +151,11 @@
     <div class="container footer__grid">
       <div>
         <div class="logo logo--light" aria-hidden="true"></div>
-        <p class="footer__tag">Tabaco e todo o material necessário para os amantes de shisha, ao melhor preço do mercado.</p>
-        <p class="footer__small">Representante oficial Adalya em Portugal.</p>
+        <p class="footer__tag">Shishas, carvão e acessórios na Amadora.</p>
       </div>
       <div>
         <h4>Loja</h4>
         <a href="#/shishas">Shishas</a>
-        <a href="#/essencias">Essências</a>
         <a href="#/carvao">Carvão</a>
         <a href="#/acessorios">Acessórios</a>
         <a href="#/packs">Packs</a>
@@ -174,12 +172,25 @@
         <a href="https://www.instagram.com/shishaamadoraa/" target="_blank" rel="noopener" id="footIg">Instagram</a>
       </div>
     </div>
+    <div class="container footer__company" id="footEmpresa">Espirito Mourisco Unipessoal, Lda. · NIPC 508646812</div>
     <div class="container footer__bottom">
       <span>© <span id="year"></span> Shisha Store Amadora</span>
-      <span class="footer__legal"><a href="#/privacidade">Política de privacidade</a> · <a href="#/termos">Termos e condições</a> · <a href="https://www.livroreclamacoes.pt/Inicio/" target="_blank" rel="noopener">Livro de Reclamações</a></span>
+      <span class="footer__legal"><a href="#/privacidade">Política de privacidade</a> · <a href="#/termos">Termos e condições</a> · <button type="button" id="consentOpen">Preferências de cookies</button> · <a href="https://www.livroreclamacoes.pt/Inicio/" target="_blank" rel="noopener">Livro de Reclamações</a></span>
       <span>Venda proibida a menores de 18 anos. Fumar prejudica gravemente a sua saúde e a dos que o rodeiam.</span>
     </div>
   </footer>
+
+  <!-- CONSENTIMENTO: o mapa do Google só carrega depois de aceitar -->
+  <section class="consent" id="consent" role="dialog" aria-labelledby="consentT" hidden>
+    <div>
+      <strong id="consentT">Mapa do Google e cookies</strong>
+      <p>O site só guarda o essencial para funcionar. O mapa da loja é do Google e usa cookies: só aparece se aceitares. <a href="#/privacidade">Saber mais</a></p>
+    </div>
+    <div class="consent__btns">
+      <button class="btn btn--dark" id="consentNo">Recusar</button>
+      <button class="btn btn--dark" id="consentYes">Aceitar</button>
+    </div>
+  </section>
 
   <a class="wa-float" href="https://wa.me/351910614646" target="_blank" rel="noopener" aria-label="Falar no WhatsApp">
     <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"/><path d="M8.5 9.5c.3 2.3 2.7 4.8 5 5.2l1.2-1.2 2 1-.5 1.5c-3.5.5-8.6-4.3-8.2-8l1.5-.5 1 2-1 1z" fill="currentColor" stroke="none"/></svg>
@@ -188,11 +199,10 @@
   <div class="toast" id="toast"></div>
 
 
-  <script src="js/data.js?v=20261201b"></script>
-  <script src="js/config.js?v=20261201b"></script>
-  <script src="js/store-data.js?v=20261201b"></script>
-  <script src="js/art.js?v=20261201b"></script>
-  <script src="js/app.js?v=20261201b"></script>
-  <script src="js/vigia.js?v=20261201b"></script>
+  <script src="js/data.js?v=20261223a"></script>
+  <script src="js/config.js?v=20261223a"></script>
+  <script src="js/store-data.js?v=20261223a"></script>
+  <script src="js/art.js?v=20261223a"></script>
+  <script src="js/app.js?v=20261223a"></script>
 </body>
 </html>

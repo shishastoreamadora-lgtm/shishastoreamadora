@@ -18,9 +18,10 @@ window.SSDB = (() => {
 
   // Segurança: os textos vindos da base de dados não podem trazer HTML,
   // e as imagens só podem vir de endereços seguros.
-  const SAFE_IMG = /^(https:\/\/|img\/|data:image\/(jpeg|png|webp);base64,)/i;
+  const SAFE_IMG = /^(https:\/\/[a-z0-9]+\.supabase\.co\/|img\/|data:image\/(jpeg|png|webp);base64,)/i;
   function clean(v, key) {
     if (typeof v === "string") {
+      if (key === "img") v = fotoLocal(v);
       if (key === "img") return SAFE_IMG.test(v) ? v.replace(/["'<>\s]/g, "") : undefined;
       if (key === "cor" || key === "hex") return /^#[0-9a-f]{3,8}$/i.test(v) ? v : "#999999";
       return v.replace(/[<>]/g, "");
@@ -61,18 +62,20 @@ window.SSDB = (() => {
     // Velocidade: usa a última cópia do catálogo guardada no telemóvel do cliente
     // se a internet estiver lenta (mais de 2,5 s), e atualiza-a em segundo plano.
     let cache = null;
-    try { cache = JSON.parse(localStorage.getItem("ss_cache")); } catch {}
+    // versões antigas guardavam aqui as essências e os dados do cliente: apagar do aparelho
+    try { ["ss_cache", "ss_cliente"].forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem("ss_vigia"); } catch {}
+    try { cache = JSON.parse(localStorage.getItem("ss_cache2")); } catch {}
     const useData = (d) => { if (d.rows?.length) applyRows(d.rows); if (d.store) Object.assign(STORE, clean(d.store)); if (d.reviews) applyReviews(d.reviews); };
     const fresh = (async () => {
       const [cat, set, rev] = await Promise.all([
-        rest("catalog?select=id,cat,pos,data&order=pos.asc"),
+        rest("catalog?select=id,cat,pos,data&cat=neq.essencias&order=pos.asc"),
         rest("settings?select=store&id=eq.1"),
         // o servidor só devolve as opiniões aprovadas
         rest("reviews?select=id,created_at,produto,nome,estrelas,texto,resposta&order=created_at.desc&limit=300").catch(() => null),
       ]);
       if (!cat.ok) throw new Error("catalog " + cat.status);
       const d = { t: Date.now(), rows: await cat.json(), store: set.ok ? (await set.json())[0]?.store : null, reviews: rev?.ok ? await rev.json() : [] };
-      try { localStorage.setItem("ss_cache", JSON.stringify(d)); } catch {}
+      try { localStorage.setItem("ss_cache2", JSON.stringify(d)); } catch {}
       return d;
     })();
     try {
@@ -87,6 +90,9 @@ window.SSDB = (() => {
   // Na loja, os produtos ocultos não aparecem (no painel aparecem todos)
   function hideHidden() {
     if (window.SS_ADMIN) return;
+    juntarLegal(STORE);
+    ESSENCIAS.length = 0;
+    [SHISHAS, CARVAO, ACESSORIOS, PACKS].forEach(arr => { for (let i = arr.length - 1; i >= 0; i--) if (temTabaco(arr[i])) arr.splice(i, 1); });
     Object.values(LISTS).forEach(arr => { for (let i = arr.length - 1; i >= 0; i--) if (arr[i].oculto) arr.splice(i, 1); });
   }
 

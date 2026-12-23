@@ -1,12 +1,12 @@
 # Shisha Store — Proposta de loja online (demonstração)
 
 Protótipo de loja online para a **Shisha Store** (Venda Nova, Amadora), criado como proposta.
-Não é a loja oficial: os preços das essências e do carvão são de exemplo e não há pagamentos reais.
+Não há pagamentos no site: as encomendas são reservas por WhatsApp.
 
 ## O que inclui
 - Página inicial com carrossel, categorias, novidades, packs e loja física (mapa e horário)
 - Catálogo de shishas com filtros por marca, estilo e tamanho
-- Secção própria de essências com escolha de tamanho
+- Sem tabaco nem essências (Lei n.º 37/2007) e mapa do Google só com consentimento
 - Carvão, acessórios e packs
 - Página de produto, favoritos, pesquisa e carrinho com encomenda por WhatsApp
 - Verificação de idade (+18) e versão adaptada a telemóvel
@@ -34,4 +34,4 @@ Tudo está em `js/data.js`: produtos, preços, fotos e dados da loja (ou pelo ba
 
 ## Créditos
 - Fotos de produtos: Instagram @shishaamadoraa
-- Fotos de ambiente e de alguns produtos: [Unsplash](https://unsplash.com) (licença gratuita)
+- Fotos de ambiente e de alguns produtos: [Unsplash](https://unsplash.com) (licença gratuita), guardadas em `img/stock/`

@@ -19,11 +19,21 @@ const STORE = {
     ["Domingo", "14h–20h"],
     ["Feriados", "Horário de domingo"],
   ],
-  // Dados legais (Política de privacidade e Termos) — editar no painel → Dados da loja
-  empresa: "",
-  nif: "",
   email: "",
 };
+
+/* ---------- DADOS LEGAIS DA EMPRESA ----------
+   Obrigatórios no site (art. 171.º do Código das Sociedades Comerciais e art. 10.º do DL 7/2004).
+   Editáveis no painel → Dados da loja; um campo vazio na base de dados usa o valor daqui. */
+const LEGAL = {
+  empresa: "Espirito Mourisco Unipessoal, Lda.",
+  nif: "508646812",
+  sede: "Praceta João Villaret, 2A, Loja, 2620-149 Póvoa de Santo Adrião",
+  capital: "130 000,00",
+  conservatoria: "Loures",
+};
+const juntarLegal = (s) => { for (const [k, v] of Object.entries(LEGAL)) if (!s[k]) s[k] = v; return s; };
+juntarLegal(STORE);
 
 /* ---------- SHISHAS ---------- */
 // estilo: moderno | tradicional | portatil | led
@@ -61,23 +71,15 @@ const SHISHAS = [
   { id: "acrilico-25", marca: "Acrílico", nome: "Shisha Acrílico", altura: 25, preco: 15, estilo: "portatil", inclui: "Mangueira, pinça, cabeçote de silicone", cor: "#22c55e" },
 ];
 
-/* ---------- ESSÊNCIAS ---------- */
-// A loja é representante oficial da Adalya em Portugal.
-// Preços e lista de sabores: CONFIRMAR com o cliente.
-const ESSENCIAS = [
-  { id: "ad-love66", marca: "Adalya", sabor: "Love 66", notas: "Melancia, melão, maracujá e menta", cor: "#e11d48", precos: { "50g": 4.5, "200g": 15 }, confirmar: true, top: true },
-  { id: "ad-ladykiller", marca: "Adalya", sabor: "Lady Killer", notas: "Manga, frutos do bosque e menta", cor: "#f59e0b", precos: { "50g": 4.5, "200g": 15 }, confirmar: true, top: true },
-  { id: "ad-hawaii", marca: "Adalya", sabor: "Hawaii", notas: "Ananás, manga e menta fresca", cor: "#eab308", precos: { "50g": 4.5, "200g": 15 }, confirmar: true },
-  { id: "ad-miamor", marca: "Adalya", sabor: "Mi Amor", notas: "Manga, banana, ananás e menta", cor: "#fb923c", precos: { "50g": 4.5, "200g": 15 }, confirmar: true },
-  { id: "ad-bluemelon", marca: "Adalya", sabor: "Blue Melon", notas: "Mirtilo e melão doce", cor: "#3b82f6", precos: { "50g": 4.5, "200g": 15 }, confirmar: true },
-  { id: "ad-icebonbon", marca: "Adalya", sabor: "Ice Bonbon", notas: "Rebuçado de fruta gelado", cor: "#06b6d4", precos: { "50g": 4.5, "200g": 15 }, confirmar: true },
-  { id: "ad-doubleapple", marca: "Adalya", sabor: "Two Apples", notas: "Maçã verde e vermelha com anis", cor: "#16a34a", precos: { "50g": 4.5, "200g": 15 }, confirmar: true },
-  { id: "ad-grapemint", marca: "Adalya", sabor: "Grape Mint", notas: "Uva escura e menta", cor: "#7c3aed", precos: { "50g": 4.5, "200g": 15 }, confirmar: true },
-  { id: "ad-lemonmint", marca: "Adalya", sabor: "Lemon Mint", notas: "Limão fresco e hortelã", cor: "#84cc16", precos: { "50g": 4.5, "200g": 15 }, confirmar: true },
-  { id: "ad-peach", marca: "Adalya", sabor: "Peach Ice", notas: "Pêssego maduro e gelo", cor: "#fdba74", precos: { "50g": 4.5, "200g": 15 }, confirmar: true },
-  { id: "ad-mint", marca: "Adalya", sabor: "Mint", notas: "Menta pura, refrescante", cor: "#10b981", precos: { "50g": 4.5, "200g": 15 }, confirmar: true },
-  { id: "ad-strawberry", marca: "Adalya", sabor: "Strawberry Ice", notas: "Morango doce com gelo", cor: "#f43f5e", precos: { "50g": 4.5, "200g": 15 }, confirmar: true },
-];
+/* ---------- TABACO: NUNCA NO SITE ----------
+   Lei n.º 37/2007: é proibido vender tabaco pela Internet (art. 15.º, n.º 1, al. e)) e fazer-lhe
+   qualquer publicidade ou promoção em sites (art. 16.º). As essências são tabaco para cachimbo de água.
+   Existem no painel só como lista interna; a loja nem sequer as pede à base de dados. */
+const ESSENCIAS = [];
+const TABACO_TXT = /ess[eê]ncias?|tabaco|nicotina|mela[çc]o|\bsabor(es)?\b/i;
+// frases que não se podem provar (DL 57/2008) ou que promovem a venda destes artigos
+const PROMO_TXT = /melhor(es)? pre[çc]o|representante|mais (vendid|pedid)|novo pre[çc]o|queima limpa/i;
+const temTabaco = (p) => (p.itens || []).some(i => /^(ad|ess)-/.test(i.id)) || TABACO_TXT.test([p.nome, p.marca, ...[].concat(p.inclui || [])].join(" "));
 
 /* ---------- CARVÃO ---------- */
 const CARVAO = [
@@ -115,33 +117,18 @@ const FOTOS = [
 ];
 
 /* ---------- FOTOS DE AMBIENTE (Unsplash, licença gratuita) ----------
-   Servidas diretamente do Unsplash (precisa de internet). Para trocar uma,
-   basta mudar o id "photo-…" pelo de outra foto de unsplash.com. */
+   Guardadas no próprio site (img/stock/<id>.webp): o visitante não contacta o Unsplash. */
 const STOCK = {
   brasas: "photo-1655855055440-bb76fc92e1ba",      // carvão a arder no cabeçote
   carvaoFumo: "photo-1559756224-da6dbeaf45bf",     // cubos de carvão com fumo
   loungeVermelho: "photo-1574238752695-675b86d49267",
-  tabaco: "photo-1683231097406-b02b25e92c0d",      // preparar o tabaco
-  tabaco2: "photo-1683231089717-4dde53471d33",
   loungeNeon: "photo-1762553901129-588842051ea0",
   loungeEscuro: "photo-1734995972049-9ba511033c07",
   cabecote: "photo-1511302188604-d1d5ba206381",    // cabeçote com carvão, fundo escuro
   preparar: "photo-1635548308183-45920db8ec88",
 };
-// Fotos genéricas (sem marcas) por produto: sabores = fruta do sabor; acessórios = foto do tipo de produto
+// Fotos genéricas (sem marcas) por tipo de acessório
 const FOTOS_LIVRES = {
-  "ad-love66": "photo-1589984662646-e7b2e4962f18",
-  "ad-ladykiller": "photo-1635716279493-d1e30afc25a0",
-  "ad-hawaii": "photo-1589820296156-2454bb8a6ad1",
-  "ad-miamor": "photo-1619566636858-adf3ef46400b",
-  "ad-bluemelon": "photo-1783521339549-fde000c3bb52",
-  "ad-icebonbon": "photo-1633158832466-be592c721217",
-  "ad-doubleapple": "photo-1610397962076-02407a169a5b",
-  "ad-grapemint": "photo-1632040282042-7ebb8d90e5da",
-  "ad-lemonmint": "photo-1603653856395-084002e5d39d",
-  "ad-peach": "photo-1639588473831-dd9d014646ae",
-  "ad-mint": "photo-1588908933351-eeb8cd4c4521",
-  "ad-strawberry": "photo-1783711394890-bbe60920b86c",
   "acc-mangueira": "photo-1707737225928-f5b78965e666",
   "acc-boquilha3d": "photo-1646996915297-e81707d38755",
   "acc-pinca": "photo-1668420688223-2681aba9cca6",
@@ -149,57 +136,62 @@ const FOTOS_LIVRES = {
   "acc-cabecote-silicone": "photo-1717061676153-412021ea397a",
   "acc-conjunto": "photo-1705488007677-10f46b295c7b",
   "acc-led": "photo-1685345729575-7f059204c0cd",
-  "acc-base": "photo-1747812750221-160934af5254|bottom",        // base de vidro lapidado
+  "acc-base": "photo-1747812750221-160934af5254",        // base de vidro lapidado
   "carv-coco-250": "photo-1756912641606-88fa74182ac9",   // cubos de coco em brasa
   "carv-forno": "photo-1768368826061-9ae98f015137",      // resistência elétrica incandescente
 };
-const stock = (k, w = 1400) => `https://images.unsplash.com/${STOCK[k]}?w=${w}&q=75&auto=format&fit=crop`;
+const stock = (k) => `img/stock/${STOCK[k]}.webp`;
+// endereços antigos do Unsplash guardados na base de dados → a cópia do próprio site
+const FOTOS_STOCK = new Set([...Object.values(STOCK), ...Object.values(FOTOS_LIVRES)]);
+const fotoLocal = (u) => {
+  if (!/images\.unsplash\.com/.test(u || "")) return u;
+  const id = (String(u).match(/photo-[0-9a-z-]+/) || [])[0];
+  return FOTOS_STOCK.has(id) ? `img/stock/${id}.webp` : "";
+};
 
 /* ---------- PACKS ---------- */
 const PACKS = [
-  { id: "pack-75", nome: "Pack Iniciante", preco: 75, cor: "#b08d57", inclui: ["Shisha", "Mangueira", "Pinça", "Cabeçote de silicone", "Forno", "Carvão", "Boquilha 3D", "100g de sabor"] },
-  { id: "pack-85", nome: "Pack Completo", preco: 85, cor: "#1c1c1c", inclui: ["Shisha (modelo superior)", "Mangueira", "Pinça", "Cabeçote de silicone", "Forno", "Carvão", "Boquilha 3D", "100g de sabor"], destaque: true },
+  { id: "pack-75", nome: "Pack Iniciante", preco: 75, cor: "#b08d57", inclui: ["Shisha", "Mangueira", "Pinça", "Cabeçote de silicone", "Forno", "Carvão", "Boquilha 3D"] },
+  { id: "pack-85", nome: "Pack Completo", preco: 85, cor: "#1c1c1c", inclui: ["Shisha (modelo superior)", "Mangueira", "Pinça", "Cabeçote de silicone", "Forno", "Carvão", "Boquilha 3D"], destaque: true },
 ];
 
 /* ---------- PÁGINA INICIAL (editável no painel → Página inicial) ----------
-   link: "p/<id do produto>" ou uma secção: "shishas", "essencias", "carvao", "acessorios", "packs", "loja"
+   link: "p/<id do produto>" ou uma secção: "shishas", "carvao", "acessorios", "packs", "loja"
    modo: "cheio" = foto a ocupar tudo · "lado" = foto ao lado do texto */
 const HOME_DEFAULT = {
   slides: [
     { ativo: true, kicker: "Nova chegada", titulo: "WOOKAH", sub: "Madeira artesanal · 60 cm. Já disponível na loja.", cta: "Ver shisha", link: "p/wookah-60", img: "img/wookah-60.jpg", modo: "lado", cor: "#6b4423" },
-    { ativo: true, kicker: "Representante oficial", titulo: "ADALYA", sub: "Os sabores mais pedidos de Portugal: Love 66, Lady Killer, Hawaii…", cta: "Ver essências", link: "essencias", img: stock("tabaco"), modo: "cheio", cor: "#1a0a10" },
-    { ativo: true, kicker: "Carvão de coco", titulo: "COCO DALYA", sub: "Queima limpa e longa duração. Caixa de 1kg com 64 peças.", cta: "Ver carvão", link: "carvao", img: stock("carvaoFumo"), modo: "cheio", cor: "#0b0b0b" },
-    { ativo: true, kicker: "Tudo incluído", titulo: "PACKS DESDE 75€", sub: "Shisha, mangueira, forno, carvão, boquilha 3D e 100g de sabor.", cta: "Ver packs", link: "packs", img: "img/pack-85.jpg", modo: "lado", cor: "#262626" },
+    { ativo: true, kicker: "Carvão de coco", titulo: "COCO DALYA", sub: "Caixa de 1kg com 64 peças.", cta: "Ver carvão", link: "carvao", img: stock("carvaoFumo"), modo: "cheio", cor: "#0b0b0b" },
+    { ativo: true, kicker: "Tudo incluído", titulo: "PACKS DESDE 75€", sub: "Shisha, mangueira, forno, carvão e boquilha 3D.", cta: "Ver packs", link: "packs", img: "img/pack-85.jpg", modo: "lado", cor: "#262626" },
     { ativo: true, kicker: "Amy Deluxe", titulo: "CARBONO", sub: "Acabamento em fibra de carbono · 45 cm · 80€", cta: "Comprar", link: "p/amy-carbono-45", img: "img/amy-carbono-45.jpg", modo: "lado", cor: "#1e3a8a" },
   ],
   promos: [
-    { ativo: true, kicker: "Novo preço", titulo: "Kaloud a 10€", cta: "Comprar →", link: "p/acc-kaloud", img: stock("cabecote", 900), modo: "cheio", cor: "#0b0b0b" },
+    { ativo: true, kicker: "Acessórios", titulo: "Kaloud", cta: "Comprar →", link: "p/acc-kaloud", img: stock("cabecote"), modo: "cheio", cor: "#0b0b0b" },
     { ativo: true, kicker: "Cristal", titulo: "Crystalia desde 60€", cta: "Ver modelos →", link: "shishas", img: "img/crystalia-3s-50.jpg", modo: "lado", cor: "#6d28d9" },
   ],
   faixa: {
     ativo: true, velocidade: "normal",
-    itens: ["Novidades todas as semanas", "Levantamento na loja", "Pagamento seguro", "Atendimento ao cliente", "Representante Adalya", "Melhor preço do mercado"],
+    itens: ["Novidades todas as semanas", "Levantamento na loja", "Pagamento seguro", "Atendimento ao cliente"],
   },
   categorias: [
     { cat: "shishas", titulo: "Shishas", img: "img/amy-55-50.jpg", cor: "#f4ede4" },
-    { cat: "essencias", titulo: "Essências", img: stock("tabaco2", 600), cor: "#fde2e4" },
-    { cat: "carvao", titulo: "Carvão", img: stock("brasas", 600), cor: "#e7e5e4" },
+    { cat: "carvao", titulo: "Carvão", img: stock("brasas"), cor: "#e7e5e4" },
     { cat: "acessorios", titulo: "Acessórios", img: "img/acc-paravento.jpg", cor: "#e0f2fe" },
     { cat: "packs", titulo: "Packs", img: "img/pack-75.jpg", cor: "#ede9fe" },
   ],
   novidades: ["wookah-60", "adalya-ath-45", "amy-carbono-45", "crystalia-3s-50", "boss-50", "toro-25", "paname-35", "stars-55"],
   ambiente: {
     kicker: "A tua sessão, ao teu estilo", titulo: "Monta a sessão perfeita",
-    texto: "Shisha, sabor, carvão e acessórios — tudo num só lugar, com aconselhamento de quem percebe.",
-    cta: "Ver packs", link: "packs", img: stock("loungeNeon", 1400),
+    texto: "Shishas, carvão e acessórios — tudo num só lugar, com aconselhamento de quem percebe.",
+    cta: "Ver packs", link: "packs", img: stock("loungeNeon"),
     tiles: [
-      { titulo: "Sabores Adalya", sub: "Descobrir →", link: "essencias", img: stock("preparar", 800) },
-      { titulo: "Shishas premium", sub: "Ver modelos →", link: "shishas", img: stock("loungeVermelho", 800) },
+      { titulo: "Carvão e acessórios", sub: "Ver artigos →", link: "acessorios", img: stock("brasas") },
+      { titulo: "Shishas premium", sub: "Ver modelos →", link: "shishas", img: stock("loungeVermelho") },
     ],
   },
   secoes: [
     { id: "categorias", ativo: true }, { id: "garantias", ativo: true }, { id: "novidades", ativo: true },
-    { id: "essencias", ativo: true }, { id: "packs", ativo: true }, { id: "ambiente", ativo: true },
+    { id: "packs", ativo: true }, { id: "ambiente", ativo: true },
     { id: "marcas", ativo: true }, { id: "opinioes", ativo: true }, { id: "loja", ativo: true },
   ],
 };
@@ -214,4 +206,24 @@ function mergeSecoes(saved) {
     out.splice(at, 0, { ...s });
   });
   return out;
+}
+
+// Página inicial guardada no painel → sem tabaco, sem frases proibidas e com as fotos do próprio site
+function limparHome(h) {
+  if (!h) return h;
+  const mau = (x) => !x || x.link === "essencias" || x.cat === "essencias" || TABACO_TXT.test([x.kicker, x.titulo, x.sub].join(" "));
+  const item = (x) => { const o = { ...x }; if (o.img) o.img = fotoLocal(o.img); ["kicker", "sub"].forEach(k => { if (PROMO_TXT.test(o[k] || "")) o[k] = ""; }); return o; };
+  const o = { ...h };
+  ["slides", "promos", "categorias"].forEach(k => { if (Array.isArray(o[k])) o[k] = o[k].filter(x => !mau(x)).map(item); });
+  if (o.faixa) o.faixa = { ...o.faixa, itens: (o.faixa.itens || []).filter(t => !TABACO_TXT.test(t) && !PROMO_TXT.test(t)) };
+  if (o.ambiente) {
+    const a = item(o.ambiente), d = HOME_DEFAULT.ambiente;
+    if (TABACO_TXT.test(a.texto || "")) a.texto = d.texto;
+    if (a.link === "essencias") { a.link = "shishas"; a.cta = "Ver shishas"; }
+    a.tiles = (a.tiles || []).filter(t => !mau(t)).map(item);
+    d.tiles.forEach(t => { if (a.tiles.length < 2 && !a.tiles.some(x => x.link === t.link)) a.tiles.unshift({ ...t }); });
+    o.ambiente = a;
+  }
+  if (Array.isArray(o.secoes)) o.secoes = o.secoes.filter(s => s.id !== "essencias");
+  return o;
 }

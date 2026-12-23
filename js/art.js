@@ -31,21 +31,6 @@ const Art = (() => {
     </svg>`;
   }
 
-  function essencia(cor, sabor = "") {
-    const dark = shade(cor, -50), light = shade(cor, 70);
-    return `<svg viewBox="0 0 200 200" class="art" aria-hidden="true">
-      <ellipse cx="100" cy="182" rx="48" ry="6" fill="#000" opacity=".08"/>
-      <rect x="54" y="48" width="92" height="132" rx="10" fill="#1a1a1a"/>
-      <rect x="54" y="40" width="92" height="22" rx="8" fill="#2a2a2a"/>
-      <rect x="54" y="78" width="92" height="76" fill="${cor}"/>
-      <circle cx="100" cy="116" r="24" fill="${light}" opacity=".9"/>
-      <circle cx="92" cy="110" r="7" fill="${dark}" opacity=".5"/>
-      <circle cx="108" cy="122" r="9" fill="${dark}" opacity=".35"/>
-      <text x="100" y="72" text-anchor="middle" font-family="Archivo Black, sans-serif" font-size="10" fill="#fff" letter-spacing="1">ADALYA</text>
-      <text x="100" y="170" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="9" fill="#fff">${sabor.toUpperCase().slice(0, 16)}</text>
-    </svg>`;
-  }
-
   function carvao(cor) {
     let cubes = "";
     const pos = [[62,120],[98,120],[134,120],[80,90],[116,90],[98,60]];
@@ -109,5 +94,5 @@ const Art = (() => {
     </g>
   </svg>`;
 
-  return { shisha, essencia, carvao, acessorio, pack, shade, logo };
+  return { shisha, carvao, acessorio, pack, shade, logo };
 })();

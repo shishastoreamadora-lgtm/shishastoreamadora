@@ -10,42 +10,19 @@ SSDB.ready.then(() => {
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   };
 
-  /* ---------- Essências ocultas (painel → Dados da loja) ----------
-     Esconde da loja online as essências, os packs que as incluem e os textos/links da página inicial que falam delas.
-     Os produtos continuam guardados no painel. */
-  const semEss = !!STORE.ocultarEssencias;
-  const ESS_TXT = /ess[eê]ncia|tabaco|sabor(es)?\b/i;
-  if (semEss) {
-    const essIds = new Set(ESSENCIAS.map(e => e.id));
-    for (let i = PACKS.length - 1; i >= 0; i--) {
-      const pk = PACKS[i];
-      if ((pk.itens || []).some(it => essIds.has(it.id)) || (pk.inclui || []).some(t => ESS_TXT.test(t))) PACKS.splice(i, 1);
-    }
-    ESSENCIAS.splice(0, ESSENCIAS.length);
-  }
-  /* ---------- Preços das essências (painel → Dados da loja) ----------
-     Por defeito escondidos: a loja mostra "Sob consulta" e o cliente pergunta o preço na encomenda. */
-  if (!STORE.precoEssencias) ESSENCIAS.forEach(e => { e.precos = Object.fromEntries(Object.keys(e.precos || {}).map(k => [k, null])); });
-
   /* ---------- Catálogo unificado ---------- */
   const tamanho = (cm) => cm <= 30 ? "mini" : cm <= 45 ? "medio" : "grande";
   const ALL = [
     ...SHISHAS.map(p => ({ ...p, tipo: "shisha", tamanho: tamanho(p.altura), sub: `${p.altura} cm` })),
-    ...ESSENCIAS.map(p => ({ ...p, tipo: "essencia", nome: p.sabor, preco: Object.values(p.precos)[0], sub: p.notas })),
     ...CARVAO.map(p => ({ ...p, tipo: "carvao" })),
     ...ACESSORIOS.map(p => ({ ...p, tipo: "acessorio" })),
     ...PACKS.map(p => ({ ...p, tipo: "pack", marca: "Shisha Store", sub: p.inclui.join(" · ") })),
   ];
   ALL.forEach(p => { if (!p.img && !p.semFoto && FOTOS.includes(p.id)) p.img = `img/${p.id}.jpg`; });
-  // formato "photo-id" ou "photo-id|bottom" (zona do recorte)
-  ALL.forEach(p => {
-    if (p.img || p.semFoto || !FOTOS_LIVRES[p.id]) return;
-    const [id, crop] = FOTOS_LIVRES[p.id].split("|");
-    p.img = `https://images.unsplash.com/${id}?w=700&h=700&q=75&auto=format&fit=crop${crop ? "&crop=" + crop : ""}`;
-  });
+  ALL.forEach(p => { if (!p.img && !p.semFoto && FOTOS_LIVRES[p.id]) p.img = `img/stock/${FOTOS_LIVRES[p.id]}.webp`; });
   // fotos de ambiente para produtos sem foto própria
   [["carv-cocodalya-1kg", "brasas"], ["carv-cocodalya-4kg", "carvaoFumo"], ["acc-kaloud", "cabecote"]].forEach(([id, k]) => {
-    const p = ALL.find(x => x.id === id); if (p && !p.img && !p.semFoto) p.img = stock(k, 700);
+    const p = ALL.find(x => x.id === id); if (p && !p.img && !p.semFoto) p.img = stock(k);
   });
   const byId = Object.fromEntries(ALL.map(p => [p.id, p]));
   const photo = (id, alt = "") => `<img src="img/${id}.jpg" alt="${alt}" loading="lazy">`;
@@ -54,7 +31,6 @@ SSDB.ready.then(() => {
     if (p.img) return `<img src="${p.img}" alt="${p.nome}" loading="lazy">`;
     switch (p.tipo) {
       case "shisha": return Art.shisha(p.cor, p.altura);
-      case "essencia": return Art.essencia(p.cor, p.sabor);
       case "carvao": return p.nome.toLowerCase().includes("forno") ? Art.acessorio(p.cor, p.nome) : Art.carvao(p.cor);
       case "pack": return Art.pack(p.cor);
       default: return Art.acessorio(p.cor, p.nome);
@@ -109,7 +85,7 @@ SSDB.ready.then(() => {
   /* ---------- Tarjeta de producto (estilo The Premium Way) ---------- */
   function card(p) {
     const fav = favs.includes(p.id);
-    const tag = p.esgotado ? `<span class="tag tag--out">Esgotado</span>` : p.novo ? `<span class="tag tag--new">Novo</span>` : p.top ? `<span class="tag">Top vendas</span>` : "";
+    const tag = p.esgotado ? `<span class="tag tag--out">Esgotado</span>` : p.novo ? `<span class="tag tag--new">Novo</span>` : "";
     return `<article class="card ${p.esgotado ? "is-out" : ""}" data-id="${p.id}">
       <a class="card__img ${p.img ? "has-photo" : ""}" href="#/p/${p.id}">${img(p)}${tag}</a>
       <button class="card__fav ${fav ? "is-on" : ""}" data-fav="${p.id}" aria-label="Favorito">${heart}</button>
@@ -127,27 +103,6 @@ SSDB.ready.then(() => {
       + (rv.length ? `<span class="card__rating"><b>★</b> ${num1(avgOf(rv))} <span class="muted">(${rv.length})</span></span>` : "");
   }
 
-  /* ---------- Tarjeta de essência (estilo Hookah.com) ---------- */
-  function essCard(raw) {
-    const p = byId[raw.id];
-    const sizes = Object.keys(p.precos);
-    const fav = favs.includes(p.id);
-    return `<article class="ess" data-id="${p.id}" style="--c:${p.cor}">
-      <button class="card__fav ${fav ? "is-on" : ""}" data-fav="${p.id}" aria-label="Favorito">${heart}</button>
-      <a class="ess__img ${p.img ? "has-photo" : ""}" href="#/p/${p.id}">${img(p)}${p.img ? `<span class="ess__label">${p.marca}</span>` : ""}</a>
-      <div class="ess__sizes" role="group" aria-label="Tamanho">
-        ${sizes.map((s, i) => `<button class="chip-sm ${i === 0 ? "is-on" : ""}" data-size="${s}">${s}</button>`).join("")}
-      </div>
-      <span class="card__brand">${p.marca}</span>
-      <a class="ess__name" href="#/p/${p.id}">${p.sabor}</a>
-      <p class="ess__notes">${p.notas}</p>
-      <div class="ess__foot">
-        <span class="card__price" data-price>${eur(p.precos[sizes[0]])}</span>
-        ${p.esgotado ? `<button class="btn btn--ghost btn--sm" disabled>Esgotado</button>` : `<button class="btn btn--dark btn--sm" data-add="${p.id}" data-variant="${sizes[0]}">Adicionar</button>`}
-      </div>
-    </article>`;
-  }
-
   /* =========================================================
      VISTAS
      ========================================================= */
@@ -156,34 +111,23 @@ SSDB.ready.then(() => {
   /* ---------- INÍCIO (editável no painel → Página inicial) ---------- */
   const tx = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const safeLink = (l) => "#/" + (/^[a-z0-9/_-]*$/i.test(l || "") ? (l || "") : "");
-  const safeImg = (u) => /^(https:\/\/|img\/|data:image\/(jpeg|png|webp);base64,)/i.test(u || "") ? String(u).replace(/["'<>\s]/g, "") : "";
+  const safeImg = (u) => /^(https:\/\/[a-z0-9]+\.supabase\.co\/|img\/|data:image\/(jpeg|png|webp);base64,)/i.test(u || "") ? String(u).replace(/["'<>\s]/g, "") : "";
   const safeCor = (c, d = "#111111") => /^#[0-9a-f]{3,8}$/i.test(c || "") ? c : d;
   const grad = (c, deg = 120) => `linear-gradient(${deg}deg, ${Art.shade(c, -50)} 0%, ${c} 55%, ${Art.shade(c, 60)} 100%)`;
   function homeCfg() {
     const h = STORE.home || {}, d = HOME_DEFAULT;
-    // sem essências: tira banners, categorias e frases que levam às essências
-    const essItem = (x) => semEss && x && (x.link === "essencias" || x.cat === "essencias" || ESS_TXT.test(`${x.kicker || ""} ${x.titulo || ""} ${x.sub || ""}`));
-    const arr = (k) => (Array.isArray(h[k]) ? h[k] : d[k]).filter(x => !essItem(x));
-    const secoes = mergeSecoes(h.secoes);
-    return {
-      slides: arr("slides").filter(x => !semEss || x.link !== "packs" || PACKS.length),
-      promos: arr("promos").filter(x => !semEss || x.link !== "packs" || PACKS.length),
-      categorias: arr("categorias").filter(c => !semEss || c.cat !== "packs" || PACKS.length), novidades: arr("novidades"),
-      faixa: (() => { const f = { ...d.faixa, ...(h.faixa || {}) }; if (semEss) f.itens = (f.itens || []).filter(t => !ESS_TXT.test(t) && !/adalya/i.test(t)); return f; })(),
-      ambiente: (() => { const a = { ...d.ambiente, ...(h.ambiente || {}) }; if (semEss) a.tiles = (a.tiles || []).filter(t => !essItem(t)); 
-        if (semEss) {
-          if (ESS_TXT.test(a.texto || "")) a.texto = "Shishas, carvão e acessórios — tudo num só lugar, com aconselhamento de quem percebe.";
-          if (essItem(a) || (a.link === "packs" && !PACKS.length)) { a.link = "shishas"; a.cta = "Ver shishas"; }
-        }
-        return a; })(), secoes,
-    };
+    const arr = (k) => (Array.isArray(h[k]) ? h[k] : d[k]).filter(x => PACKS.length || (x.link !== "packs" && x.cat !== "packs"));
+    const amb = { ...d.ambiente, ...(h.ambiente || {}) };
+    if (amb.link === "packs" && !PACKS.length) { amb.link = "shishas"; amb.cta = "Ver shishas"; }
+    return limparHome({ slides: arr("slides"), promos: arr("promos"), categorias: arr("categorias"), novidades: h.novidades || d.novidades,
+      faixa: { ...d.faixa, ...(h.faixa || {}) }, ambiente: amb, secoes: mergeSecoes(h.secoes) });
   }
 
   views.home = () => {
     const H = homeCfg();
     const slides = H.slides.filter(s => s.ativo !== false);
     const promos = H.promos.filter(s => s.ativo !== false);
-    const counts = { shishas: SHISHAS.length, essencias: ESSENCIAS.length, carvao: CARVAO.length, acessorios: ACESSORIOS.length, packs: PACKS.length };
+    const counts = { shishas: SHISHAS.length, carvao: CARVAO.length, acessorios: ACESSORIOS.length, packs: PACKS.length };
     const DUR = { lenta: "60s", normal: "38s", rapida: "22s" };
 
     const slideHTML = (s, i) => {
@@ -232,16 +176,6 @@ SSDB.ready.then(() => {
           <div class="section__head"><h2 class="h2">Novidades</h2><a class="link" href="#/shishas">Ver todas as shishas →</a></div>
           <div class="grid grid--4">${list.map(card).join("")}</div>
         </section>` : ""; },
-      essencias: () => ESSENCIAS.length ? `
-        <section class="ess-band">
-          <div class="container section">
-            <div class="section__head">
-              <div><span class="eyebrow">Representante oficial em Portugal</span><h2 class="h2">Essências Adalya</h2></div>
-              <a class="link" href="#/essencias">Ver todos os sabores →</a>
-            </div>
-            <div class="grid grid--4">${ESSENCIAS.slice(0, 4).map(essCard).join("")}</div>
-          </div>
-        </section>` : "",
       packs: () => PACKS.length ? `
         <section class="container section">
           <div class="section__head"><h2 class="h2">Packs completos</h2><a class="link" href="#/packs">Ver packs →</a></div>
@@ -314,14 +248,31 @@ SSDB.ready.then(() => {
       <article class="pack ${p.destaque ? "pack--hi" : ""}">
         <div class="pack__art ${byId[p.id].img ? "has-photo" : ""}">${img(byId[p.id])}</div>
         <div class="pack__body">
-          ${p.destaque ? `<span class="tag">Mais completo</span>` : ""}
           <h3>${p.nome}</h3>
           <ul>${p.inclui.map(i => `<li>${i}</li>`).join("")}</ul>
-          ${p.valor && p.preco != null && p.valor > p.preco ? `<div class="pack__save"><s>${eur(p.valor)}</s><span>Poupas ${eur(p.valor - p.preco)}</span></div>` : ""}
           <div class="pack__foot"><span class="pack__price">${eur(p.preco)}</span>${p.esgotado ? `<button class="btn btn--ghost" disabled>Esgotado</button>` : `<button class="btn btn--dark" data-add="${p.id}">Adicionar</button>`}</div>
         </div>
       </article>`).join("")}</div>`;
   }
+
+  /* ---------- Consentimento (Lei 41/2004, art. 5.º, e RGPD) ----------
+     Só o mapa do Google usa cookies. Sem um "sim" expresso, o mapa não existe na página:
+     nenhum pedido sai para a Google. A escolha vale 6 meses e muda-se no rodapé. */
+  const consent = () => { const c = store.get("ss_consent", null); return c && c.v === 1 && Date.now() - c.t < 180 * 864e5 ? c : null; };
+  function setConsent(mapa) {
+    store.set("ss_consent", { v: 1, mapa: !!mapa, t: Date.now() });
+    $("#consent").hidden = true;
+    $$(".map").forEach(el => { el.innerHTML = mapaHTML(); });
+  }
+  const openConsent = () => { $("#consent").hidden = false; $("#consentNo").focus({ preventScroll: true }); };
+  const mapaHTML = () => consent()?.mapa
+    ? `<iframe title="Mapa da loja" loading="lazy" referrerpolicy="no-referrer" src="https://www.google.com/maps?q=${encodeURIComponent(STORE.morada)}&z=16&output=embed"></iframe>`
+    : `<div class="map__off">
+        <svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        <strong>${tx(STORE.morada)}</strong>
+        <small>O mapa é do Google, que usa cookies e recebe o teu endereço IP. Só aparece se aceitares.</small>
+        <button class="btn btn--light btn--sm" id="mapOk">Aceitar e ver o mapa</button>
+      </div>`;
 
   function lojaHTML() {
     return `<section class="loja" id="loja" style="--loja-bg:url('${new URL("img/pack-85.jpg", location.href).href}')">
@@ -337,12 +288,7 @@ SSDB.ready.then(() => {
           </div>
         </div>
         <div class="map">
-          <!-- O mapa só carrega quando o cliente toca (o Google Maps usa cookies — RGPD) -->
-          <button class="map__load" id="mapLoad" data-q="${tx(STORE.morada)}">
-            <svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-            Ver o mapa da loja
-            <small>Ao tocar, o mapa do Google é carregado e pode usar cookies do Google.</small>
-          </button>
+          ${mapaHTML()}
         </div>
       </div>
     </section>`;
@@ -425,55 +371,16 @@ SSDB.ready.then(() => {
     $$("[data-filter]").forEach(b => b.classList.toggle("is-on", sel(b.dataset.filter).includes(b.dataset.value)));
   }
 
-  /* ---------- ESSÊNCIAS (área própria, estilo Hookah.com) ---------- */
-  const essOff = () => `
-    <section class="container section legal">
-      <h1 class="h2">Visita-nos na loja</h1>
-      <p>Esta secção não está disponível online. Passa pela nossa loja em ${tx(STORE.morada)} — teremos todo o gosto em ajudar.</p>
-      <a class="btn btn--dark" href="#/loja">Ver morada e horário</a>
-    </section>`;
-  views.essencias = () => semEss ? essOff() : `
-    <section class="page-hero page-hero--ess" style="--hero-bg:url('${stock("tabaco", 1600)}')"><div class="container">
-      <nav class="crumbs"><a href="#/">Início</a> / <span>Essências</span></nav>
-      <span class="eyebrow eyebrow--light">Representante oficial Adalya em Portugal</span>
-      <h1>Essências</h1>
-      <p>Escolhe o sabor e o tamanho. Reserva online e levanta na loja.</p>
-    </div></section>
-    <section class="container section">
-      <div class="ess-tools">
-        <div class="chips" id="essFilter">
-          ${[["all", "Todos"], ["fruta", "Frutados"], ["menta", "Com menta / gelo"], ["top", "Mais vendidos"]].map(([v, t], i) => `<button class="chip ${i === 0 ? "is-on" : ""}" data-ess="${v}">${t}</button>`).join("")}
-        </div>
-        <input type="search" class="ess-search" id="essSearch" placeholder="Procurar sabor…">
-      </div>
-      <div class="grid grid--4" id="essGrid">${ESSENCIAS.map(essCard).join("")}</div>
-      <p class="note">Os preços das essências são provisórios.</p>
-    </section>`;
-
-  function filterEss() {
-    const f = $("#essFilter .is-on").dataset.ess;
-    const q = $("#essSearch").value.trim().toLowerCase();
-    const list = ESSENCIAS.filter(p => {
-      const txt = (p.sabor + " " + p.notas).toLowerCase();
-      if (q && !txt.includes(q)) return false;
-      if (f === "menta") return /menta|gelo|ice|hortelã/.test(txt);
-      if (f === "fruta") return !/^mint$/i.test(p.sabor);
-      if (f === "top") return p.top;
-      return true;
-    });
-    $("#essGrid").innerHTML = list.map(essCard).join("") || `<p class="empty">Nenhum sabor encontrado.</p>`;
-  }
-
   /* ---------- LISTAS SIMPLES ---------- */
   const simpleList = (titulo, desc, tipo, crumb, bg) => () => `
-    <section class="page-hero ${bg ? "page-hero--photo" : ""}" ${bg ? `style="--hero-bg:url('${bg}')"` : ""}><div class="container">
+    <section class="page-hero ${bg ? "page-hero--photo" : ""}" ${bg ? `style="--hero-bg:url('${new URL(bg, location.href).href}')"` : ""}><div class="container">
       <nav class="crumbs"><a href="#/">Início</a> / <span>${crumb}</span></nav>
       <h1>${titulo}</h1><p>${desc}</p>
     </div></section>
     <section class="container section"><div class="grid grid--4">${ALL.filter(p => p.tipo === tipo).map(card).join("")}</div></section>`;
 
-  views.carvao = simpleList("Carvão", "Carvão de coco natural e forno elétrico para acender sem fumo.", "carvao", "Carvão", stock("carvaoFumo", 1600));
-  views.acessorios = simpleList("Acessórios", "Kaloud, cabeçotes, mangueiras, boquilhas 3D, bases e LED.", "acessorio", "Acessórios", stock("cabecote", 1600));
+  views.carvao = simpleList("Carvão", "Carvão de coco e forno elétrico.", "carvao", "Carvão", stock("carvaoFumo"));
+  views.acessorios = simpleList("Acessórios", "Kaloud, cabeçotes, mangueiras, boquilhas 3D, bases e LED.", "acessorio", "Acessórios", stock("cabecote"));
   views.packs = () => `
     <section class="page-hero"><div class="container">
       <nav class="crumbs"><a href="#/">Início</a> / <span>Packs</span></nav>
@@ -494,15 +401,15 @@ SSDB.ready.then(() => {
     </section>`; };
 
   /* ---------- PÁGINAS LEGAIS ---------- */
-  const fill = (v, ph) => v ? v : `<em class="muted">[${ph}]</em>`;
   const legalPage = (title, body) => `
     <section class="page-hero"><div class="container"><nav class="crumbs"><a href="#/">Início</a> / <span>${title}</span></nav><h1>${title}</h1></div></section>
-    <section class="container section legal">${body}<p class="muted small">Última atualização: ${new Date().toLocaleDateString("pt-PT", { month: "long", year: "numeric" })}</p></section>`;
-  const owner = () => `${fill(STORE.empresa, "nome da empresa")}, NIF ${fill(STORE.nif, "NIF")}, com sede em ${STORE.morada}`;
+    <section class="container section legal">${body}</section>`;
+  const owner = () => `<b>${tx(STORE.empresa)}</b>, com sede em ${tx(STORE.sede)}, NIPC ${tx(STORE.nif)}, matriculada na Conservatória do Registo Comercial de ${tx(STORE.conservatoria)} sob o mesmo número, com o capital social de ${tx(STORE.capital)} €`;
+  const contacto = () => [STORE.email && `email ${tx(STORE.email)}`, `telefone e WhatsApp ${tx(STORE.telefone)}`].filter(Boolean).join(" · ");
   views.privacidade = () => legalPage("Política de privacidade", `
-    <p class="muted small">Última atualização: novembro de 2026.</p>
+    <p class="muted small">Última atualização: 23 de dezembro de 2026.</p>
     <h2>1. Quem é o responsável pelos seus dados</h2>
-    <p>${owner()} ("${tx(STORE.nome)}"). Contacto: ${fill(STORE.email, "email")} · ${tx(STORE.telefone)}.</p>
+    <p>${owner()}, que explora a loja "Shisha Store Amadora", na ${tx(STORE.morada)}. Contacto: ${contacto()}.</p>
     <h2>2. Que dados recolhemos e porquê</h2>
     <ul>
       <li><b>Encomendas:</b> nome, número de telemóvel, produtos, quantidades, valor e data. Servem para preparar a encomenda e contactá-lo sobre ela (fundamento: diligências pré-contratuais e execução do contrato — art. 6.º, n.º 1, al. b) do RGPD).</li>
@@ -517,28 +424,29 @@ SSDB.ready.then(() => {
       <li>Opiniões: enquanto estiverem publicadas, ou até pedir que sejam apagadas.</li>
       <li>IP codificado: até 2 anos, junto com a encomenda ou opinião a que diz respeito.</li>
     </ul>
-    <h2>4. Dados guardados no seu dispositivo</h2>
-    <p>O site guarda no seu próprio navegador (armazenamento local) o carrinho, os favoritos, a confirmação de idade, o nome e telemóvel que escreveu na última encomenda (para não ter de os escrever de novo) e uma cópia do catálogo para o site abrir mais depressa. Estes dados servem só para o site funcionar como pediu, não são cookies de publicidade nem de estatística e pode apagá-los a qualquer momento nas definições do navegador. Por isso não é necessário pedir consentimento para cookies.</p>
+    <h2>4. Cookies e dados guardados no seu dispositivo</h2>
+    <p><b>Essenciais (não precisam de consentimento).</b> Este site não usa cookies próprios. Guarda no seu navegador (armazenamento local) apenas o necessário para funcionar: o carrinho, os favoritos, a confirmação de idade, a sua escolha sobre o mapa, uma cópia temporária do catálogo e a hora das opiniões que enviou (para evitar envios repetidos). Não guardamos aí o seu nome nem o seu telemóvel.</p>
+    <p><b>Google Maps (só com o seu consentimento).</b> O mapa da loja é fornecido pela Google Ireland Ltd., que pode instalar cookies e receber o seu endereço IP. Enquanto não aceitar, o mapa não é carregado e nada é enviado à Google. Pode mudar de ideias a qualquer momento: <button class="link" id="consentOpen2">alterar preferências</button>. A escolha é válida por 6 meses. Os cookies que a Google já tenha instalado apagam-se nas definições do navegador.</p>
+    <p>Não usamos cookies de publicidade nem de estatística.</p>
     <h2>5. Quem nos ajuda a tratar os dados</h2>
     <ul>
-      <li><b>Supabase</b> — alojamento da base de dados (encomendas e opiniões).</li>
-      <li><b>GitHub</b> — alojamento das páginas do site.</li>
-      <li><b>WhatsApp (Meta)</b> — só quando escolhe enviar a encomenda por WhatsApp.</li>
-      <li><b>Google Maps</b> — só é carregado se tocar em "Ver o mapa da loja".</li>
-      <li><b>Unsplash</b> — algumas fotografias do site são carregadas a partir deste serviço.</li>
+      <li><b>Cloudflare</b> — alojamento e proteção das páginas do site.</li>
+      <li><b>Supabase</b> — base de dados (encomendas e opiniões), em servidores na União Europeia.</li>
+      <li><b>WhatsApp (Meta)</b> — só quando escolhe enviar a encomenda ou falar connosco por WhatsApp.</li>
+      <li><b>Google Maps</b> — só se aceitar o mapa.</li>
     </ul>
     <p>Alguns destes fornecedores podem tratar dados fora da União Europeia; nesses casos, fazem-no ao abrigo das garantias previstas no RGPD (decisões de adequação ou cláusulas contratuais-tipo da Comissão Europeia).</p>
     <h2>6. Os seus direitos</h2>
-    <p>Pode pedir o acesso, a correção, a eliminação ou a limitação dos seus dados, opor-se ao seu tratamento ou pedir a portabilidade, através de ${fill(STORE.email, "email")} ou na loja. Respondemos no prazo máximo de um mês. Pode também apresentar reclamação à Comissão Nacional de Proteção de Dados (www.cnpd.pt).</p>`);
+    <p>Pode pedir o acesso, a correção, a eliminação ou a limitação dos seus dados, opor-se ao seu tratamento ou pedir a portabilidade, por ${contacto()} ou na loja. Respondemos no prazo máximo de um mês. Pode também apresentar reclamação à Comissão Nacional de Proteção de Dados (www.cnpd.pt).</p>`);
   views.termos = () => legalPage("Termos e condições", `
-    <p class="muted small">Última atualização: novembro de 2026.</p>
+    <p class="muted small">Última atualização: 23 de dezembro de 2026.</p>
     <h2>1. Identificação</h2>
-    <p>${owner()}. Contacto: ${fill(STORE.email, "email")} · ${tx(STORE.telefone)}.</p>
+    <p>Este site pertence a ${owner()}. A loja "Shisha Store Amadora" fica na ${tx(STORE.morada)}. Contacto: ${contacto()}.</p>
     <h2>2. Maiores de 18 anos</h2>
-    <p>O acesso ao site e a venda de produtos de tabaco e artigos relacionados são exclusivos a maiores de 18 anos. No levantamento será pedido documento de identificação com fotografia sempre que a lei o exija.</p>
+    <p>O acesso ao site e a compra de artigos são exclusivos a maiores de 18 anos. No levantamento é pedido um documento de identificação com fotografia.</p>
     <h2>3. Como funcionam as encomendas</h2>
     <p>As encomendas feitas no site são <b>reservas</b>: são-nos enviadas por WhatsApp e só ficam confirmadas quando respondermos. O pagamento e a entrega fazem-se na loja física (${tx(STORE.morada)}), onde pode ver os produtos antes de pagar; a venda considera-se celebrada na loja, nesse momento. A reserva não obriga a comprar e pode ser cancelada a qualquer momento, sem custos, por WhatsApp ou telefone. Guardamos a reserva durante 7 dias, salvo outro prazo combinado.</p>
-    <p>Os produtos de tabaco e à base de plantas para fumar são vendidos apenas presencialmente, na loja, nos termos da Lei n.º 37/2007.</p>
+    <p>Este site não vende, não reserva nem publicita produtos de tabaco ou à base de plantas para fumar (Lei n.º 37/2007).</p>
     <h2>4. Preços e disponibilidade</h2>
     <p>Os preços estão em euros e incluem IVA à taxa legal em vigor. Os produtos estão sujeitos à disponibilidade em stock. Em caso de erro evidente de preço ou de rutura de stock, avisamos antes de confirmar a reserva.</p>
     <h2>5. Direito de livre resolução (14 dias)</h2>
@@ -546,7 +454,7 @@ SSDB.ready.then(() => {
     <p><b>Exceções</b> (art. 17.º do DL 24/2014): não é possível desistir de produtos selados que tenham sido abertos após a entrega e que não possam ser devolvidos por motivos de proteção da saúde ou de higiene — como boquilhas, mangueiras e produtos para consumo.</p>
     <div class="legal__form">
       <p><b>Modelo de formulário de livre resolução</b><br><span class="muted">(só deve preencher e enviar este formulário se quiser desistir do contrato)</span></p>
-      <p>— Para: ${fill(STORE.empresa, "nome da empresa")}, ${tx(STORE.morada)}, ${fill(STORE.email, "email")}:<br>
+      <p>— Para: ${tx(STORE.empresa)}, ${tx(STORE.morada)}, ${contacto()}:<br>
       — Pela presente comunico que resolvo o meu contrato de compra e venda do seguinte bem: …<br>
       — Encomendado em … / recebido em …<br>
       — Nome do consumidor: …<br>
@@ -570,7 +478,7 @@ SSDB.ready.then(() => {
   views.product = (_, id) => {
     const p = byId[id];
     if (!p) return `<section class="container section"><h1>Produto não encontrado</h1><a class="link" href="#/">Voltar ao início</a></section>`;
-    const back = { shisha: ["Shishas", "shishas"], essencia: ["Essências", "essencias"], carvao: ["Carvão", "carvao"], acessorio: ["Acessórios", "acessorios"], pack: ["Packs", "packs"] }[p.tipo];
+    const back = { shisha: ["Shishas", "shishas"], carvao: ["Carvão", "carvao"], acessorio: ["Acessórios", "acessorios"], pack: ["Packs", "packs"] }[p.tipo];
     const sizes = p.precos ? Object.keys(p.precos) : null;
     const cores = coresOf(p), ci = cores.findIndex(c => !c.esgotada), cor = cores[ci];
     const semCor = cores.length > 0 && ci === -1;   // todas as cores esgotadas
@@ -578,7 +486,6 @@ SSDB.ready.then(() => {
     const related = ALL.filter(x => x.tipo === p.tipo && x.id !== p.id).slice(0, 4);
     const specs = p.tipo === "shisha"
       ? [["Marca", p.marca], ["Altura", p.altura + " cm"], ["Estilo", { moderno: "Moderna", tradicional: "Tradicional", led: "Com LED", portatil: "Portátil" }[p.estilo]], ["Inclui", p.inclui]]
-      : p.tipo === "essencia" ? [["Marca", p.marca], ["Notas", p.notas], ["Tamanhos", sizes.join(" · ")]]
       : p.tipo === "pack" ? [["Inclui", p.inclui.join(", ")]]
       : [["Marca", p.marca]];
     return `
@@ -615,7 +522,7 @@ SSDB.ready.then(() => {
           ${reviewForm(p.id)}
         </div>
       </div>
-      ${related.length ? `<div class="section"><h2 class="h2">Também podes gostar</h2><div class="grid grid--4">${(p.tipo === "essencia" ? related.map(essCard) : related.map(card)).join("")}</div></div>` : ""}
+      ${related.length ? `<div class="section"><h2 class="h2">Também podes gostar</h2><div class="grid grid--4">${related.map(card).join("")}</div></div>` : ""}
     </section>`;
   };
 
@@ -639,7 +546,7 @@ SSDB.ready.then(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
     if (route === "home" || !views[route] && route !== "p") initSlider();
     if (route === "shishas") applyShishaFilters();
-    document.title = route === "home" ? `Shisha Store Amadora — Shishas, ${semEss ? "" : "Essências, "}Carvão e Acessórios` : `${$("#app h1")?.textContent || "Shisha Store"} · Shisha Store Amadora`;
+    document.title = route === "home" ? "Shisha Store Amadora — Shishas, Carvão e Acessórios" : `${$("#app h1")?.textContent || "Shisha Store"} · Shisha Store Amadora`;
   }
 
   /* ---------- Slider ---------- */
@@ -668,7 +575,7 @@ SSDB.ready.then(() => {
      CARRINHO / FAVORITOS
      ========================================================= */
   function priceOf(item) { const p = byId[item.id]; return item.variant && p.precos ? p.precos[item.variant] : p.preco; }
-  // linhas sem preço (ex.: essências) aparecem como "Sob consulta" e não contam para o total
+  // linhas sem preço aparecem como "Sob consulta" e não contam para o total
   const lineTotal = (c) => { const v = priceOf(c); return v == null ? null : v * c.qty; };
   const totalTxt = (total) => cart.some(c => priceOf(c) == null) ? (total ? `${eur(total)} + sob consulta` : "Sob consulta") : eur(total);
   function saveCart() { store.set("ss_cart", cart); updateBadges(); }
@@ -716,7 +623,7 @@ SSDB.ready.then(() => {
           <p class="checkout__err" id="ckErr" hidden></p>
         </div>
         <button class="btn btn--wa btn--lg btn--block" id="waOrder">Encomendar por WhatsApp</button>
-        <p class="muted small">Pagamento e levantamento na loja: ${tx(STORE.morada)}.</p>` : "";
+        <p class="muted small">Usamos o teu nome e telemóvel só para tratar da encomenda (<a class="link" href="#/privacidade">privacidade</a>). Pagamento e levantamento na loja: ${tx(STORE.morada)}.</p>` : "";
     }
     open($("#cartDrawer"));
   }
@@ -724,8 +631,8 @@ SSDB.ready.then(() => {
     const lines = cart.map(c => { const p = byId[c.id]; return `• ${c.qty}x ${p.nome}${c.variant ? ` (${coresOf(p).some(x => x.nome === c.variant) ? "cor " : ""}${c.variant})` : ""} — ${eur(lineTotal(c))}`; });
     return `Olá ${STORE.nome}! Gostaria de encomendar:\n${lines.join("\n")}\n\nTotal: ${totalTxt(total)}\nLevantamento na loja.${cli.nome ? `\n\nNome: ${cli.nome}\nTelemóvel: ${cli.tel}` : ""}`;
   }
-  // Dados do cliente (guardados só no telemóvel dele, para a próxima encomenda)
-  let cliente = store.get("ss_cliente", {});
+  // Dados do cliente: só em memória enquanto a página está aberta (não ficam no aparelho)
+  let cliente = {};
   // Regista a encomenda para o back office (admin.html → Encomendas) e abre o WhatsApp
   function checkout() {
     const nome = $("#ckNome").value.trim().replace(/\s+/g, " "), tel = $("#ckTel").value.trim();
@@ -733,7 +640,7 @@ SSDB.ready.then(() => {
     const err = (m, el) => { const e = $("#ckErr"); e.textContent = m; e.hidden = false; el.focus(); };
     if (nome.length < 2) return err("Escreve o teu nome.", $("#ckNome"));
     if (digits.length < 9 || digits.length > 15) return err("Escreve um número de telemóvel válido.", $("#ckTel"));
-    cliente = { nome, tel }; store.set("ss_cliente", cliente);
+    cliente = { nome, tel };
     const items = cart.map(c => { const p = byId[c.id]; return { id: c.id, nome: p.nome, variant: c.variant, qty: c.qty, preco: priceOf(c) || 0 }; });
     const total = items.reduce((s, i) => s + i.preco * i.qty, 0);
     const url = `https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(waMessage(total, cliente))}`;
@@ -772,22 +679,13 @@ SSDB.ready.then(() => {
 
     if (t.dataset.add) { addToCart(t.dataset.add, t.dataset.variant); return; }
     if (t.id === "waOrder") { checkout(); return; }
-    if (t.id === "mapLoad") {
-      const f = document.createElement("iframe");
-      Object.assign(f, { title: "Mapa da loja", loading: "lazy", referrerPolicy: "no-referrer-when-downgrade",
-        src: `https://maps.google.com/maps?q=${encodeURIComponent(t.dataset.q || STORE.morada)}&z=16&output=embed` });
-      t.replaceWith(f); return;
-    }
+    if (t.id === "consentYes" || t.id === "mapOk") { setConsent(true); return; }
+    if (t.id === "consentNo") { setConsent(false); return; }
+    if (t.id === "consentOpen" || t.id === "consentOpen2") { openConsent(); return; }
     if (t.dataset.fav) { toggleFav(t.dataset.fav); if ($("#cartDrawer").classList.contains("is-open") && $("#drawerTitle").textContent === "Favoritos") openDrawer("fav"); return; }
     if (t.dataset.qty != null && t.dataset.d) {
       const c = cart[+t.dataset.qty]; c.qty += +t.dataset.d; if (c.qty <= 0) cart.splice(+t.dataset.qty, 1);
       saveCart(); openDrawer("cart"); return;
-    }
-    if (t.dataset.size) { // tamanho na tarjeta de essência
-      const art = t.closest(".ess"), p = byId[art.dataset.id];
-      $$(".chip-sm", art).forEach(b => b.classList.toggle("is-on", b === t));
-      $("[data-price]", art).textContent = eur(p.precos[t.dataset.size]);
-      $("[data-add]", art).dataset.variant = t.dataset.size; return;
     }
     if (t.dataset.pcor != null) { // cor na página de produto
       const p = byId[parse().arg], c = coresOf(p)[+t.dataset.pcor]; if (!c) return;
@@ -813,7 +711,6 @@ SSDB.ready.then(() => {
       box.checked = !box.checked; applyShishaFilters(); $("#results").scrollIntoView({ behavior: "smooth", block: "start" }); return;
     }
     if (t.hasAttribute("data-clear")) { $$("#filters input").forEach(i => i.type === "checkbox" ? i.checked = false : i.value = ""); applyShishaFilters(); return; }
-    if (t.dataset.ess) { $$("#essFilter .chip").forEach(b => b.classList.toggle("is-on", b === t)); filterEss(); return; }
     if (t.id === "openFilters") { $("#filters").classList.add("is-open"); $("#overlay").classList.add("is-on"); return; }
     if (t.hasAttribute("data-close")) { closeAll(); return; }
 
@@ -848,15 +745,16 @@ SSDB.ready.then(() => {
   document.addEventListener("input", e => {
     if (e.target.id === "searchInput") search(e.target.value);
     if (e.target.matches("[data-price]")) applyShishaFilters();
-    if (e.target.id === "essSearch") filterEss();
   });
   window.addEventListener("scroll", () => $("#header").classList.toggle("is-scrolled", scrollY > 10), { passive: true });
   window.addEventListener("hashchange", render);
 
   /* ---------- Verificação de idade (18+) ---------- */
-  if (!store.get("ss_age", false)) {
+  const pedirConsent = () => { if (!consent()) $("#consent").hidden = false; };
+  if (store.get("ss_age", false)) pedirConsent();
+  else {
     const g = $("#ageGate"); g.hidden = false; document.body.style.overflow = "hidden";
-    $("#ageYes").onclick = () => { store.set("ss_age", true); g.hidden = true; document.body.style.overflow = ""; };
+    $("#ageYes").onclick = () => { store.set("ss_age", true); g.hidden = true; document.body.style.overflow = ""; pedirConsent(); };
     $("#ageNo").onclick = () => { $(".age-card p").textContent = "Lamentamos, o acesso é exclusivo a maiores de 18 anos."; $(".age-actions").remove(); };
   }
 
@@ -866,11 +764,12 @@ SSDB.ready.then(() => {
     el.innerHTML = `<img class="logo__img" src="${src}" alt="Shisha Store">`;
   });
   $("#year").textContent = new Date().getFullYear();
-  if (semEss) $$(`a[href="#/essencias"]${PACKS.length ? "" : ', a[href="#/packs"]'}`).forEach(el => { el.hidden = true; el.style.display = "none"; });
+  if (!PACKS.length) $$('a[href="#/packs"]').forEach(el => el.remove());
+  $("#footEmpresa").textContent = `${STORE.empresa} · NIPC ${STORE.nif} · Sede: ${STORE.sede} · Matriculada na C.R.C. de ${STORE.conservatoria} · Capital social ${STORE.capital} €`;
   // Dados da loja editáveis no back office
   const tel = $(".topbar__center a");
   if (tel) { tel.textContent = STORE.telefone; tel.href = "tel:+" + STORE.whatsapp; }
-  if (STORE.aviso) $(".topbar__center").textContent = STORE.aviso;
+  if (STORE.aviso && !TABACO_TXT.test(STORE.aviso)) $(".topbar__center").textContent = STORE.aviso;
   $$('a[href^="https://wa.me/"]').forEach(a => { if (!a.href.includes("?")) a.href = "https://wa.me/" + STORE.whatsapp; });
   // rodapé com os dados atuais da loja
   const set = (id, fn) => { const el = $(id); if (el) fn(el); };

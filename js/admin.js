@@ -20,7 +20,7 @@
   /* ---------- Dados de trabalho ---------- */
   const CATS = {
     shishas: { label: "Shishas", one: "shisha" },
-    essencias: { label: "Essências", one: "essência" },
+    essencias: { label: "Essências (só loja física)", one: "essência" },
     carvao: { label: "Carvão", one: "carvão" },
     acessorios: { label: "Acessórios", one: "acessório" },
     packs: { label: "Packs", one: "pack" },
@@ -73,7 +73,7 @@
       // primeira vez: copia o catálogo do site para a base de dados
       await syncRemote(); toast("Catálogo copiado para a base de dados");
     }
-    if (set.data?.store) { db.store = { ...db.store, ...set.data.store }; lastStore = stable(publicStore()); }
+    if (set.data?.store) { db.store = juntarLegal({ ...db.store, ...set.data.store }); if (db.store.home) db.store.home = limparHome(db.store.home); lastStore = stable(publicStore()); }
     else if (!EQUIPA()) { await sb.from("settings").upsert({ id: 1, store: publicStore() }); lastStore = stable(publicStore()); }
     if (!ord.error) orders = ord.data.map(o => ({ n: o.n, data: o.created_at, items: o.items, total: Number(o.total), estado: o.estado, canal: o.canal, exemplo: o.exemplo, cliente: o.cliente }));
   }
@@ -192,8 +192,8 @@
     if (p.img) return p.img;
     if (p.semFoto) return null;
     if (FOTOS.includes(p.id)) return `img/${p.id}.jpg`;
-    if (FOTOS_LIVRES[p.id]) { const [id, crop] = FOTOS_LIVRES[p.id].split("|"); return `https://images.unsplash.com/${id}?w=200&h=200&q=70&auto=format&fit=crop${crop ? "&crop=" + crop : ""}`; }
-    if (STOCK_IMG[p.id]) return stock(STOCK_IMG[p.id], 200);
+    if (FOTOS_LIVRES[p.id]) return `img/stock/${FOTOS_LIVRES[p.id]}.webp`;
+    if (STOCK_IMG[p.id]) return stock(STOCK_IMG[p.id]);
     return null;
   }
   function thumb(p, cls = "thumb") {
@@ -359,53 +359,10 @@
     $("#newOrders").textContent = n; $("#newOrders").hidden = !n;
     $("#newOrders2").textContent = n; $("#newOrders2").hidden = !n;
     const nr = pendingReviews(); $("#newReviews").textContent = nr; $("#newReviews").hidden = !nr;
-    pintarEmerg();
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", () => { closePanel(); render(); });
 
-  /* ---------- Botão de emergência: esconde as essências em todos os dispositivos ----------
-     Usa o mesmo interruptor de "Dados da loja" (store.ocultarEssencias). A loja aberta em
-     qualquer telemóvel/computador recarrega sozinha em poucos segundos (js/vigia.js). */
-  function pintarEmerg() {
-    const b = $("#emerg"); if (!b) return;
-    const on = !!db.store.ocultarEssencias;
-    b.classList.toggle("is-on", on);
-    b.innerHTML = on
-      ? `<span class="side__emerg-ico">✅</span><span><b>Essências escondidas</b><small>Tocar para voltar a mostrar</small></span>`
-      : `<span class="side__emerg-ico">🚨</span><span><b>Emergência</b><small>Esconder essências já</small></span>`;
-  }
-  async function mudarEmergencia(ligar, msg) {
-    if (!LIVE) { if (ligar) db.store.ocultarEssencias = true; else delete db.store.ocultarEssencias; save(msg); return true; }
-    await saving;
-    const r = await sb.rpc("loja_emergencia", { p_on: ligar });
-    if (r.error) { console.error(r.error); toast("Não foi possível mudar. Verifica a internet e tenta outra vez.", true); return false; }
-    if (ligar) db.store.ocultarEssencias = true; else delete db.store.ocultarEssencias;
-    if (lastStore !== null) { const st = JSON.parse(lastStore); if (ligar) st.ocultarEssencias = true; else delete st.ocultarEssencias; lastStore = stable(st); }
-    toast(msg); return true;
-  }
-  // sinal direto para todas as lojas abertas (js/vigia.js) confirmarem e recarregarem já
-  async function avisarLojas() {
-    if (!LIVE || !sb) return;
-    try {
-      const ch = sb.channel("loja-vigia");
-      await new Promise((res) => { ch.subscribe((s) => { if (s === "SUBSCRIBED") res(); }); setTimeout(res, 4000); });
-      await ch.send({ type: "broadcast", event: "emergencia", payload: { t: Date.now() } });
-      setTimeout(() => sb.removeChannel(ch), 1500);
-    } catch (e) { console.warn("Sinal direto falhou; as lojas atualizam na verificação seguinte.", e); }
-  }
-  $("#emerg")?.addEventListener("click", async () => {
-    const on = !!db.store.ocultarEssencias;
-    const msg = on
-      ? "Voltar a MOSTRAR as essências na loja?\n\nTodos os telemóveis e computadores com a loja aberta vão atualizar sozinhos."
-      : "MODO EMERGÊNCIA\n\nEsconder JÁ todas as essências, packs com essências e textos sobre elas?\n\nTodos os telemóveis e computadores com a loja aberta vão atualizar sozinhos em poucos segundos. Nada é apagado.";
-    if (!confirm(msg)) return;
-    const b = $("#emerg"); b.disabled = true;
-    const ok = await mudarEmergencia(!on, on ? "Essências visíveis outra vez em todos os dispositivos" : "Emergência ativada: essências escondidas em todos os dispositivos");
-    if (ok) await avisarLojas();
-    b.disabled = false;
-    if (route() === "loja") views.loja(); else pintarEmerg();
-  });
   const views = {};
 
   /* ---------- RESUMO ---------- */
@@ -443,7 +400,7 @@
       </div>`}
       <h2 class="h-sec">O que queres fazer?</h2>
       <div class="quick">
-        <a href="#/produtos?novo" class="quick__item"><span class="quick__ic" style="background:#111;color:#fff">${I.plus}</span><b>Adicionar produto</b><small>Nova shisha, sabor ou acessório</small></a>
+        <a href="#/produtos?novo" class="quick__item"><span class="quick__ic" style="background:#111;color:#fff">${I.plus}</span><b>Adicionar produto</b><small>Nova shisha, carvão ou acessório</small></a>
         <a href="#/produtos" class="quick__item"><span class="quick__ic" style="background:#fdf3e1;color:#8c6d3f">${I.euro}</span><b>Mudar preços e stock</b><small>Toca no preço para o alterar</small></a>
         <a href="#/encomendas" class="quick__item"><span class="quick__ic" style="background:#eff6ff;color:#2563eb">${I.bag}</span><b>Ver encomendas</b><small>${novas ? `<span class="dot-new"></span>${novas} nova${novas > 1 ? "s" : ""} à espera` : "Nenhuma nova"}</small></a>
         <a href="#/loja" class="quick__item" data-dono><span class="quick__ic" style="background:#f0fdf4;color:#16a34a">${I.clock}</span><b>Horário e contactos</b><small>Morada, telefone e avisos</small></a>
@@ -814,7 +771,7 @@
         <div class="pk-chosen" id="pkChosen"></div>
         <label class="search">${I.search}<input id="pk_q" type="search" placeholder="Procurar produto para juntar…" value="${esc(editing.q)}"></label>
         <div class="pk-list" id="pkList"></div>
-        <div class="field"><label for="pk_extras">Outros itens (um por linha)</label><textarea id="pk_extras" placeholder="Ex.: 100g de sabor à escolha&#10;Boquilha 3D">${esc(pk.extras.join("\n"))}</textarea><small>Para coisas que não estão no catálogo ou que o cliente escolhe na loja.</small></div>
+        <div class="field"><label for="pk_extras">Outros itens (um por linha)</label><textarea id="pk_extras" placeholder="Ex.: Boquilha 3D&#10;Pinça">${esc(pk.extras.join("\n"))}</textarea><small>Para coisas que não estão no catálogo. Packs com essências ou tabaco não aparecem no site (Lei do Tabaco).</small></div>
 
         <div class="section-title">${isNew ? "3. " : ""}Preço do pack</div>
         <div class="pk-sum" id="pkSum"></div>
@@ -903,10 +860,10 @@
   /* ---------- PÁGINA INICIAL ---------- */
   const SEC_LABEL = {
     categorias: ["🗂️", "Explora por categoria"], garantias: ["✅", "Garantias (levantamento, pagamento…)"], novidades: ["✨", "Novidades"],
-    essencias: ["🍉", "Essências Adalya"], packs: ["📦", "Packs completos"], ambiente: ["🌆", "Monta a sessão perfeita"],
+    packs: ["📦", "Packs completos"], ambiente: ["🌆", "Monta a sessão perfeita"],
     marcas: ["🏷️", "Compra por marca"], opinioes: ["⭐", "Opiniões de clientes"], loja: ["📍", "Loja física e mapa"],
   };
-  const LINK_PAGES = [["", "Início"], ["shishas", "Shishas"], ["essencias", "Essências"], ["carvao", "Carvão"], ["acessorios", "Acessórios"], ["packs", "Packs"], ["opinioes", "Opiniões"], ["loja", "Loja física"]];
+  const LINK_PAGES = [["", "Início"], ["shishas", "Shishas"], ["carvao", "Carvão"], ["acessorios", "Acessórios"], ["packs", "Packs"], ["opinioes", "Opiniões"], ["loja", "Loja física"]];
   const shadeHex = (hex, amt) => { const n = parseInt((hex || "#111111").slice(1), 16) || 0; const c = (v) => Math.max(0, Math.min(255, v + amt)); return "#" + ((c(n >> 16) << 16) | (c((n >> 8) & 255) << 8) | c(n & 255)).toString(16).padStart(6, "0"); };
   const gradA = (c) => `linear-gradient(120deg, ${shadeHex(c, -50)} 0%, ${c} 55%, ${shadeHex(c, 60)} 100%)`;
   function ensureHome() {
@@ -924,8 +881,8 @@
   function imgBig(p) {
     if (p.img) return p.img;
     if (FOTOS.includes(p.id)) return `img/${p.id}.jpg`;
-    if (FOTOS_LIVRES[p.id]) { const [id, crop] = FOTOS_LIVRES[p.id].split("|"); return `https://images.unsplash.com/${id}?w=1400&q=75&auto=format&fit=crop${crop ? "&crop=" + crop : ""}`; }
-    if (STOCK_IMG[p.id]) return stock(STOCK_IMG[p.id], 1400);
+    if (FOTOS_LIVRES[p.id]) return `img/stock/${FOTOS_LIVRES[p.id]}.webp`;
+    if (STOCK_IMG[p.id]) return stock(STOCK_IMG[p.id]);
     return "";
   }
   function linkSelect(path, val) {
@@ -1064,12 +1021,12 @@
   function openHomePicker(path) {
     $("#panelTitle").textContent = "Escolher foto";
     const items = allProducts().map(({ p }) => ({ p, src: imgBig(p) })).filter(x => x.src);
-    const amb = Object.keys(STOCK).map(k => stock(k, 1400));
+    const amb = Object.keys(STOCK).map(k => stock(k));
     $("#panelBody").innerHTML = `
       <label class="search" style="margin-bottom:12px">${I.search}<input id="hpq" type="search" placeholder="Procurar produto…"></label>
-      <div class="hpick" id="hpickList">${items.map(({ p, src }) => `<button type="button" class="hpick__item" data-hpicked="${esc(src)}" data-name="${esc(nameOf(p).toLowerCase())}"><img src="${esc(src.includes("unsplash") ? src.replace("w=1400", "w=300") : src)}" alt="" loading="lazy"><span>${esc(nameOf(p))}</span></button>`).join("")}</div>
+      <div class="hpick" id="hpickList">${items.map(({ p, src }) => `<button type="button" class="hpick__item" data-hpicked="${esc(src)}" data-name="${esc(nameOf(p).toLowerCase())}"><img src="${esc(src)}" alt="" loading="lazy"><span>${esc(nameOf(p))}</span></button>`).join("")}</div>
       <div class="section-title" style="margin:18px 0 8px">Fotos de ambiente</div>
-      <div class="hpick">${amb.map(src => `<button type="button" class="hpick__item" data-hpicked="${esc(src)}" data-name=""><img src="${esc(src.replace("w=1400", "w=300"))}" alt="" loading="lazy"></button>`).join("")}</div>`;
+      <div class="hpick">${amb.map(src => `<button type="button" class="hpick__item" data-hpicked="${esc(src)}" data-name=""><img src="${esc(src)}" alt="" loading="lazy"></button>`).join("")}</div>`;
     $("#panelFoot").innerHTML = `<button class="btn btn--ghost" data-close>Cancelar</button>`;
     $("#panel").dataset.hpath = path;
     $("#panel").classList.add("is-open"); $("#overlay").classList.add("is-on");
@@ -1230,6 +1187,11 @@
               <div class="field"><label>Nome da empresa</label><input name="empresa" value="${esc(s.empresa || "")}" placeholder="Ex.: Nome Empresa, Lda."></div>
               <div class="field"><label>NIF</label><input name="nif" value="${esc(s.nif || "")}" inputmode="numeric" maxlength="9"></div>
             </div>
+            <div class="field"><label>Sede da empresa</label><input name="sede" value="${esc(s.sede || "")}"></div>
+            <div class="row">
+              <div class="field"><label>Capital social (€)</label><input name="capital" value="${esc(s.capital || "")}"></div>
+              <div class="field"><label>Conservatória do Registo Comercial</label><input name="conservatoria" value="${esc(s.conservatoria || "")}"></div>
+            </div>
             <div class="field"><label>Email de contacto</label><input name="email" type="email" value="${esc(s.email || "")}"><small>Aparecem na Política de privacidade e nos Termos (obrigatório por lei).</small></div>
           </form>
         </div></div>
@@ -1246,11 +1208,6 @@
             <small class="muted">${esc(textoDominio().replace(/ Renova.*$/, ""))} O painel e o email da loja avisam ${AVISO_DIAS} dias antes.</small>
             <div class="row"><button class="btn btn--ghost btn--sm" id="domSave" type="button">Guardar domínio</button><button class="btn btn--gold btn--sm" id="domRenovei" type="button">Já renovei (+1 ano)</button></div>
           </div></div></div>
-          <div class="card"><div class="card__head"><h3>Essências na loja online</h3></div><div class="card__body"><div class="form">
-            <label class="switch"><input type="checkbox" id="mostrarEss" ${s.ocultarEssencias ? "" : "checked"}><i></i><span><b>Mostrar as essências no site</b><small>${s.ocultarEssencias ? "Escondidas: o site não mostra essências, packs com essências nem frases sobre elas." : "Visíveis no site."}</small></span></label>
-            <label class="switch"><input type="checkbox" id="precoEss" ${s.precoEssencias ? "checked" : ""}><i></i><span><b>Mostrar os preços das essências</b><small>${s.precoEssencias ? "Os preços aparecem no site." : "Sem preço: o site mostra \"Sob consulta\" e o cliente pergunta na encomenda."}</small></span></label>
-            <small class="muted">A Lei do Tabaco (Lei 37/2007, art. 15.º e 16.º) proíbe vender e anunciar tabaco e produtos à base de plantas para fumar pela internet. Desligar esconde-as do site sem as apagar: continuam aqui no painel e voltam com um toque.</small>
-          </div></div></div>
           <div class="card" id="seguranca"><div class="card__head"><h3>Segurança</h3></div><div class="card__body"><div class="form">
             ${LIVE ? `<div class="field"><label>Palavra-passe atual</label><input id="curPass" type="password" autocomplete="current-password" placeholder="A que usas agora"><small>Sessão iniciada como ${esc(session?.user?.email || "")}.</small></div>
             <div class="field"><label>Nova palavra-passe</label><input id="newPass" type="password" autocomplete="new-password" placeholder="Mínimo 10 caracteres"></div>
@@ -1263,7 +1220,7 @@
       </div>`;
     $("#saveStore").addEventListener("click", () => {
       const f = $("#storeForm").elements;
-      ["nome", "cidade", "morada", "telefone", "whatsapp", "instagram", "aviso", "empresa", "nif", "email"].forEach(k => db.store[k] = f[k].value.trim());
+      ["nome", "cidade", "morada", "telefone", "whatsapp", "instagram", "aviso", "empresa", "nif", "sede", "capital", "conservatoria", "email"].forEach(k => db.store[k] = f[k].value.trim());
       db.store.whatsapp = db.store.whatsapp.replace(/\D/g, "");
       if (db.store.instagram && !/^https:\/\//.test(db.store.instagram)) return toast("O Instagram deve começar por https://", true);
       db.store.horario = [0, 1, 2].map(i => [$(`[data-h="${i}"][data-k="0"]`).value.trim(), $(`[data-h="${i}"][data-k="1"]`).value.trim()]).filter(r => r[0] || r[1]);
@@ -1284,14 +1241,6 @@
       const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       if (!confirm(`Confirmas que já pagaste a renovação? A nova data de expiração passa a ${dataLonga(iso)}.`)) return;
       guardarDominio(iso, "Renovação registada. Próximo aviso: 20 dias antes de " + dataLonga(iso));
-    });
-    $("#precoEss").addEventListener("change", (e) => {
-      if (e.target.checked) db.store.precoEssencias = true; else delete db.store.precoEssencias;
-      save(e.target.checked ? "Preços das essências visíveis no site" : "Essências sem preço (Sob consulta)"); views.loja();
-    });
-    $("#mostrarEss").addEventListener("change", (e) => {
-      const ligar = !e.target.checked;
-      mudarEmergencia(ligar, ligar ? "Essências escondidas do site" : "Essências visíveis no site").then(ok => { if (ok) avisarLojas(); views.loja(); pintarEmerg(); });
     });
     $("#changePass")?.addEventListener("click", async () => {
       const cur = $("#curPass").value, pw = $("#newPass").value, pw2 = $("#newPass2").value;
@@ -1432,7 +1381,7 @@
               <div class="row"><button class="btn btn--dark btn--sm" type="submit">${I.check} Guardar código</button><button class="btn btn--ghost btn--sm" type="button" data-eq-cancelar>Cancelar</button></div>
               <small class="muted">O código antigo deixa de funcionar e ${esc(m.nome)} sai do painel em todos os aparelhos.</small>
             </form></li>` : ""}`).join("")}</ul>` : `<p class="muted">Ainda não há códigos. Cria um para cada pessoa da loja.</p>`}
-          <small class="muted">A equipa pode: produtos, fotos, stock, packs, página inicial, encomendas, opiniões e o botão 🚨. Não pode: dados da loja, apagar coisas, cópias de segurança nem esta página.</small>
+          <small class="muted">A equipa pode: produtos, fotos, stock, packs, página inicial, encomendas, e opiniões. Não pode: dados da loja, apagar coisas, cópias de segurança nem esta página.</small>
         </div></div>
       </div>`;
     $("#eqGerar").addEventListener("click", () => { $("#eqForm").elements.codigo.value = codigoNovo(); });
@@ -1555,7 +1504,7 @@ const FOTOS = ${J(FOTOS)};
 
 const STOCK = ${J(STOCK)};
 const FOTOS_LIVRES = ${J(FOTOS_LIVRES)};
-const stock = (k, w = 1400) => \`https://images.unsplash.com/\${STOCK[k]}?w=\${w}&q=75&auto=format&fit=crop\`;
+const stock = (k) => \`img/stock/\${STOCK[k]}.webp\`;
 
 const PACKS = ${J(db.packs)};
 `;
