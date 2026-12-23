@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "include": ["/produto/*", "/shishas", "/carvao", "/acessorios", "/packs", "/loja", "/opinioes", "/essencias", "/privacidade", "/termos", "/sitemap.xml"],
+  "exclude": []
+}

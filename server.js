@@ -4,7 +4,7 @@ const root = __dirname, port = process.env.PORT || 5173;
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
 http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split("?")[0]);
-  if (p === "/") p = "/index.html";
+  if (p === "/" || !path.extname(p)) p = p === "/admin" ? "/admin.html" : "/index.html"; // páginas da loja (/shishas, /produto/x): a app trata do resto
   const file = path.join(root, path.normalize(p));
   if (!file.startsWith(root)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {

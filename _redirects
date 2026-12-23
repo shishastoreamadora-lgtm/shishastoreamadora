@@ -3,3 +3,6 @@
 /server.js / 302
 /README.md / 302
 /.github/* / 302
+
+/functions/* / 302
+/_routes.json / 302

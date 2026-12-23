@@ -246,3 +246,6 @@ function limparHome(h, semTabaco) {
   if (semTabaco && Array.isArray(o.secoes)) o.secoes = o.secoes.filter(s => s.id !== "essencias");
   return o;
 }
+
+// Usado também pelo Cloudflare (functions/[[path]].js); no navegador não faz nada
+if (typeof module !== "undefined") module.exports = { STORE, SHISHAS, CARVAO, ACESSORIOS, PACKS, FOTOS, FOTOS_LIVRES, stock, fotoLocal, temTabaco };

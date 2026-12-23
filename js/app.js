@@ -76,7 +76,7 @@ SSDB.ready.then(() => {
     return `<article class="review">
       <div class="review__top">${starsHTML(r.estrelas)}<span class="muted small">${fmtDia(r.data)}</span></div>
       <p class="review__txt">${tx(r.texto)}</p>
-      <div class="review__who"><span class="review__av">${tx((r.nome || "?")[0].toUpperCase())}</span><strong>${tx(r.nome)}</strong>${prod ? `<a class="muted small" href="#/p/${prod.id}">· ${tx(prod.nome)}</a>` : ""}</div>
+      <div class="review__who"><span class="review__av">${tx((r.nome || "?")[0].toUpperCase())}</span><strong>${tx(r.nome)}</strong>${prod ? `<a class="muted small" href="/produto/${prod.id}">· ${tx(prod.nome)}</a>` : ""}</div>
       ${r.resposta ? `<div class="review__reply"><strong>Resposta da loja</strong><p>${tx(r.resposta)}</p></div>` : ""}
     </article>`;
   }
@@ -88,7 +88,7 @@ SSDB.ready.then(() => {
       <textarea name="texto" maxlength="600" rows="3" placeholder="${produto ? "O que achaste deste produto?" : "Como foi a tua experiência na loja?"}"></textarea>
       <input name="site" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="checkout__err" hidden></p>
-      <p class="small rform__aviso">Ao enviar, aceitas que o <b>nome que escreveste e a tua opinião sejam publicados</b> nesta loja, depois de lidos por nós. Podes usar só o primeiro nome e pedir para apagar quando quiseres. <a class="link" href="#/privacidade">Privacidade</a></p>
+      <p class="small rform__aviso">Ao enviar, aceitas que o <b>nome que escreveste e a tua opinião sejam publicados</b> nesta loja, depois de lidos por nós. Podes usar só o primeiro nome e pedir para apagar quando quiseres. <a class="link" href="/privacidade">Privacidade</a></p>
       <button class="btn btn--dark" type="submit">Enviar opinião</button>
       <p class="muted small">${REV_NOTA}</p>
     </form>`;
@@ -99,11 +99,11 @@ SSDB.ready.then(() => {
     const fav = favs.includes(p.id);
     const tag = p.esgotado ? `<span class="tag tag--out">Esgotado</span>` : p.novo ? `<span class="tag tag--new">Novo</span>` : "";
     return `<article class="card ${p.esgotado ? "is-out" : ""}" data-id="${p.id}">
-      <a class="card__img ${p.img ? "has-photo" : ""}" href="#/p/${p.id}">${img(p)}${tag}</a>
+      <a class="card__img ${p.img ? "has-photo" : ""}" href="/produto/${p.id}">${img(p)}${tag}</a>
       <button class="card__fav ${fav ? "is-on" : ""}" data-fav="${p.id}" aria-label="Favorito">${heart}</button>
       <div class="card__body">
         <span class="card__brand">${p.marca}</span>
-        <a class="card__name" href="#/p/${p.id}">${p.nome}${p.tipo === "shisha" ? ` <span class="muted">· ${p.altura} cm</span>` : ""}</a>
+        <a class="card__name" href="/produto/${p.id}">${p.nome}${p.tipo === "shisha" ? ` <span class="muted">· ${p.altura} cm</span>` : ""}</a>
         <span class="card__price">${eur(p.preco)}</span>
         ${cardExtras(p)}
       </div>
@@ -122,16 +122,16 @@ SSDB.ready.then(() => {
     const fav = favs.includes(p.id);
     return `<article class="ess" data-id="${p.id}" style="--c:${p.cor}">
       <button class="card__fav ${fav ? "is-on" : ""}" data-fav="${p.id}" aria-label="Favorito">${heart}</button>
-      <a class="ess__img ${p.img ? "has-photo" : ""}" href="#/p/${p.id}">${img(p)}${p.img ? `<span class="ess__label">${p.marca}</span>` : ""}</a>
+      <a class="ess__img ${p.img ? "has-photo" : ""}" href="/produto/${p.id}">${img(p)}${p.img ? `<span class="ess__label">${p.marca}</span>` : ""}</a>
       <div class="ess__sizes" role="group" aria-label="Tamanho">
         ${sizes.map((s, i) => `<button class="chip-sm ${i === 0 ? "is-on" : ""}" data-size="${s}">${s}</button>`).join("")}
       </div>
       <span class="card__brand">${p.marca}</span>
-      <a class="ess__name" href="#/p/${p.id}">${p.sabor}</a>
+      <a class="ess__name" href="/produto/${p.id}">${p.sabor}</a>
       <p class="ess__notes">${p.notas}</p>
       <div class="ess__foot">
         <span class="card__price" data-price>${eur(p.precos[sizes[0]])}</span>
-        ${p.esgotado ? `<span class="muted small">Esgotado</span>` : `<a class="btn btn--ghost btn--sm" href="#/loja">Só na loja física</a>`}
+        ${p.esgotado ? `<span class="muted small">Esgotado</span>` : `<a class="btn btn--ghost btn--sm" href="/loja">Só na loja física</a>`}
       </div>
     </article>`;
   }
@@ -143,7 +143,7 @@ SSDB.ready.then(() => {
 
   /* ---------- INÍCIO (editável no painel → Página inicial) ---------- */
   const tx = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const safeLink = (l) => "#/" + (/^[a-z0-9/_-]*$/i.test(l || "") ? (l || "") : "");
+  const safeLink = (l) => "/" + (/^[a-z0-9/_-]*$/i.test(l || "") ? (l || "").replace(/^\/+/, "").replace(/^p\//, "produto/") : "");
   const safeImg = (u) => /^(https:\/\/[a-z0-9]+\.supabase\.co\/|img\/|data:image\/(jpeg|png|webp);base64,)/i.test(u || "") ? String(u).replace(/["'<>\s]/g, "") : "";
   const safeCor = (c, d = "#111111") => /^#[0-9a-f]{3,8}$/i.test(c || "") ? c : d;
   const grad = (c, deg = 120) => `linear-gradient(${deg}deg, ${Art.shade(c, -50)} 0%, ${c} 55%, ${Art.shade(c, 60)} 100%)`;
@@ -206,7 +206,7 @@ SSDB.ready.then(() => {
         </section>`,
       novidades: () => { const list = H.novidades.map(id => byId[id]).filter(Boolean); return list.length ? `
         <section class="container section">
-          <div class="section__head"><h2 class="h2">Novidades</h2><a class="link" href="#/shishas">Ver todas as shishas →</a></div>
+          <div class="section__head"><h2 class="h2">Novidades</h2><a class="link" href="/shishas">Ver todas as shishas →</a></div>
           <div class="grid grid--4">${list.map(card).join("")}</div>
         </section>` : ""; },
       essencias: () => essOk() && ESSENCIAS.length ? `
@@ -214,14 +214,14 @@ SSDB.ready.then(() => {
           <div class="container section">
             <div class="section__head">
               <div><span class="eyebrow">Venda só na loja física</span><h2 class="h2">Essências Adalya</h2></div>
-              <a class="link" href="#/essencias">Ver todos os sabores →</a>
+              <a class="link" href="/essencias">Ver todos os sabores →</a>
             </div>
             <div class="grid grid--4">${ESSENCIAS.slice(0, 4).map(essCard).join("")}</div>
           </div>
         </section>` : "",
       packs: () => PACKS.length ? `
         <section class="container section">
-          <div class="section__head"><h2 class="h2">Packs completos</h2><a class="link" href="#/packs">Ver packs →</a></div>
+          <div class="section__head"><h2 class="h2">Packs completos</h2><a class="link" href="/packs">Ver packs →</a></div>
           ${packsHTML()}
         </section>` : "",
       ambiente: () => { const a = H.ambiente, t = (a.tiles || []).slice(0, 2); return `
@@ -251,10 +251,10 @@ SSDB.ready.then(() => {
         <section class="container section">
           <div class="section__head">
             <div><h2 class="h2">O que dizem os clientes</h2>${list.length ? `<p class="rsum">${starsHTML(avg)} <b>${num1(avg)}</b> de 5 · ${REV.length} opini${REV.length === 1 ? "ão" : "ões"}</p>` : ""}</div>
-            <a class="link" href="#/opinioes">${list.length ? "Ver todas →" : "Deixar opinião →"}</a>
+            <a class="link" href="/opinioes">${list.length ? "Ver todas →" : "Deixar opinião →"}</a>
           </div>
-          ${list.length ? `<div class="reviews__cards">${list.map(r => reviewHTML(r, true)).join("")}</div><p class="muted small rnota"><a class="link" href="#/opinioes">Como verificamos as opiniões?</a></p>`
-            : `<a class="rempty" href="#/opinioes"><span class="rempty__stars">★★★★★</span><strong>Já nos visitaste?</strong><span class="muted">Conta-nos como foi — a tua opinião ajuda outros clientes.</span></a>`}
+          ${list.length ? `<div class="reviews__cards">${list.map(r => reviewHTML(r, true)).join("")}</div><p class="muted small rnota"><a class="link" href="/opinioes">Como verificamos as opiniões?</a></p>`
+            : `<a class="rempty" href="/opinioes"><span class="rempty__stars">★★★★★</span><strong>Já nos visitaste?</strong><span class="muted">Conta-nos como foi — a tua opinião ajuda outros clientes.</span></a>`}
         </section>`; },
       loja: () => lojaHTML(),
     };
@@ -283,7 +283,7 @@ SSDB.ready.then(() => {
 
   function brandRow() {
     const brands = [...new Set(SHISHAS.map(s => s.marca))];
-    return `<div class="brands">${brands.map(b => `<a class="brand" href="#/shishas?marca=${encodeURIComponent(b)}">${b}</a>`).join("")}</div>`;
+    return `<div class="brands">${brands.map(b => `<a class="brand" href="/shishas?marca=${encodeURIComponent(b)}">${b}</a>`).join("")}</div>`;
   }
 
   function packsHTML() {
@@ -293,7 +293,7 @@ SSDB.ready.then(() => {
         <div class="pack__body">
           <h3>${p.nome}</h3>
           <ul>${p.inclui.map(i => `<li>${i}</li>`).join("")}</ul>
-          <div class="pack__foot"><span class="pack__price">${eur(p.preco)}</span>${p.esgotado ? `<button class="btn btn--ghost" disabled>Esgotado</button>` : temTabaco(p) ? `<a class="btn btn--ghost" href="#/loja">Só na loja física</a>` : `<button class="btn btn--dark" data-add="${p.id}">Adicionar</button>`}</div>
+          <div class="pack__foot"><span class="pack__price">${eur(p.preco)}</span>${p.esgotado ? `<button class="btn btn--ghost" disabled>Esgotado</button>` : temTabaco(p) ? `<a class="btn btn--ghost" href="/loja">Só na loja física</a>` : `<button class="btn btn--dark" data-add="${p.id}">Adicionar</button>`}</div>
         </div>
       </article>`).join("")}</div>`;
   }
@@ -318,7 +318,7 @@ SSDB.ready.then(() => {
       </div>`;
 
   function lojaHTML() {
-    return `<section class="loja" id="loja" style="--loja-bg:url('${new URL("img/pack-85.jpg", location.href).href}')">
+    return `<section class="loja" id="loja" style="--loja-bg:url('${new URL("img/pack-85.jpg", document.baseURI).href}')">
       <div class="container loja__grid">
         <div>
           <span class="eyebrow eyebrow--light">Loja física</span>
@@ -344,7 +344,7 @@ SSDB.ready.then(() => {
     const tamanhos = [["mini", "Mini", "até 30 cm"], ["medio", "Média", "31–45 cm"], ["grande", "Grande", "+45 cm"]];
     return `
     <section class="page-hero"><div class="container">
-      <nav class="crumbs"><a href="#/">Início</a> / <span>Shishas</span></nav>
+      <nav class="crumbs"><a href="/">Início</a> / <span>Shishas</span></nav>
       <h1>Shishas</h1>
       <p>${SHISHAS.length} modelos em loja. Todas incluem mangueira e pinça.</p>
     </div></section>
@@ -419,7 +419,7 @@ SSDB.ready.then(() => {
     <section class="container section legal">
       <h1 class="h2">Visita-nos na loja</h1>
       <p>Esta secção não está disponível online. Passa pela nossa loja em ${tx(STORE.morada)} — teremos todo o gosto em ajudar.</p>
-      <a class="btn btn--dark" href="#/loja">Ver morada e horário</a>
+      <a class="btn btn--dark" href="/loja">Ver morada e horário</a>
     </section>`;
   // 2.ª camada: aviso antes de mostrar qualquer essência
   const essAviso = () => `
@@ -427,11 +427,11 @@ SSDB.ready.then(() => {
       <h1 class="h2">Secção reservada a maiores de 18 anos</h1>
       <p>Esta secção tem <b>informação sobre produtos de tabaco</b> para shisha. Não se vendem nem se reservam no site: só na loja física, a maiores de 18 anos e com documento de identificação.</p>
       <p><b>Fumar prejudica gravemente a sua saúde e a dos que o rodeiam.</b></p>
-      <p><button class="btn btn--dark" id="essSim">Tenho 18 anos e quero ver</button> <a class="btn btn--ghost" href="#/">Voltar</a></p>
+      <p><button class="btn btn--dark" id="essSim">Tenho 18 anos e quero ver</button> <a class="btn btn--ghost" href="/">Voltar</a></p>
     </section>`;
   views.essencias = () => semEss ? essOff() : !essOk() ? essAviso() : `
-    <section class="page-hero page-hero--ess" style="--hero-bg:url('${new URL(stock("tabaco"), location.href).href}')"><div class="container">
-      <nav class="crumbs"><a href="#/">Início</a> / <span>Essências</span></nav>
+    <section class="page-hero page-hero--ess" style="--hero-bg:url('${new URL(stock("tabaco"), document.baseURI).href}')"><div class="container">
+      <nav class="crumbs"><a href="/">Início</a> / <span>Essências</span></nav>
       <span class="eyebrow eyebrow--light">Venda só na loja física</span>
       <h1>Essências</h1>
       <p>Sabores disponíveis na loja. Fumar prejudica gravemente a sua saúde e a dos que o rodeiam.</p>
@@ -461,8 +461,8 @@ SSDB.ready.then(() => {
 
   /* ---------- LISTAS SIMPLES ---------- */
   const simpleList = (titulo, desc, tipo, crumb, bg) => () => `
-    <section class="page-hero ${bg ? "page-hero--photo" : ""}" ${bg ? `style="--hero-bg:url('${new URL(bg, location.href).href}')"` : ""}><div class="container">
-      <nav class="crumbs"><a href="#/">Início</a> / <span>${crumb}</span></nav>
+    <section class="page-hero ${bg ? "page-hero--photo" : ""}" ${bg ? `style="--hero-bg:url('${new URL(bg, document.baseURI).href}')"` : ""}><div class="container">
+      <nav class="crumbs"><a href="/">Início</a> / <span>${crumb}</span></nav>
       <h1>${titulo}</h1><p>${desc}</p>
     </div></section>
     <section class="container section"><div class="grid grid--4">${ALL.filter(p => p.tipo === tipo).map(card).join("")}</div></section>`;
@@ -471,14 +471,14 @@ SSDB.ready.then(() => {
   views.acessorios = simpleList("Acessórios", "Kaloud, cabeçotes, mangueiras, boquilhas 3D, bases e LED.", "acessorio", "Acessórios", stock("cabecote"));
   views.packs = () => `
     <section class="page-hero"><div class="container">
-      <nav class="crumbs"><a href="#/">Início</a> / <span>Packs</span></nav>
+      <nav class="crumbs"><a href="/">Início</a> / <span>Packs</span></nav>
       <h1>Packs</h1><p>Tudo o que precisas para começar, num só pack.</p>
     </div></section>
     <section class="container section">${packsHTML()}</section>`;
   views.loja = () => lojaHTML();
   views.opinioes = () => { const avg = avgOf(REV); return `
     <section class="container section">
-      <nav class="crumbs"><a href="#/">Início</a> / <span>Opiniões</span></nav>
+      <nav class="crumbs"><a href="/">Início</a> / <span>Opiniões</span></nav>
       <h1 class="h2">Opiniões de clientes</h1>
       ${REV.length ? `<p class="rsum rsum--big">${starsHTML(avg)} <b>${num1(avg)}</b> de 5 · ${REV.length} opini${REV.length === 1 ? "ão" : "ões"}</p>` : `<p class="muted">Ainda não há opiniões publicadas. Sê o primeiro!</p>`}
       <p class="muted small rnota">ℹ️ ${REV_NOTA}</p>
@@ -490,7 +490,7 @@ SSDB.ready.then(() => {
 
   /* ---------- PÁGINAS LEGAIS ---------- */
   const legalPage = (title, body) => `
-    <section class="page-hero"><div class="container"><nav class="crumbs"><a href="#/">Início</a> / <span>${title}</span></nav><h1>${title}</h1></div></section>
+    <section class="page-hero"><div class="container"><nav class="crumbs"><a href="/">Início</a> / <span>${title}</span></nav><h1>${title}</h1></div></section>
     <section class="container section legal">${body}</section>`;
   const owner = () => `<b>${tx(STORE.empresa)}</b>, com sede em ${tx(STORE.sede)}, NIPC ${tx(STORE.nif)}, matriculada na Conservatória do Registo Comercial de ${tx(STORE.conservatoria)} sob o mesmo número, com o capital social de ${tx(STORE.capital)} €`;
   const contacto = () => [STORE.email && `email <a class="link" href="mailto:${tx(STORE.email)}">${tx(STORE.email)}</a>`, `telefone e WhatsApp ${tx(STORE.telefone)}`].filter(Boolean).join(" · ");
@@ -565,7 +565,7 @@ SSDB.ready.then(() => {
   /* ---------- PRODUTO ---------- */
   views.product = (_, id) => {
     const p = byId[id];
-    if (!p) return `<section class="container section"><h1>Produto não encontrado</h1><a class="link" href="#/">Voltar ao início</a></section>`;
+    if (!p) return `<section class="container section"><h1>Produto não encontrado</h1><a class="link" href="/">Voltar ao início</a></section>`;
     if (p.tipo === "essencia" && !essOk()) return semEss ? essOff() : essAviso();
     const back = { shisha: ["Shishas", "shishas"], essencia: ["Essências", "essencias"], carvao: ["Carvão", "carvao"], acessorio: ["Acessórios", "acessorios"], pack: ["Packs", "packs"] }[p.tipo];
     const sizes = p.precos ? Object.keys(p.precos) : null;
@@ -580,7 +580,7 @@ SSDB.ready.then(() => {
       : [["Marca", p.marca]];
     return `
     <section class="container product">
-      <nav class="crumbs"><a href="#/">Início</a> / <a href="#/${back[1]}">${back[0]}</a> / <span>${p.nome}</span></nav>
+      <nav class="crumbs"><a href="/">Início</a> / <a href="/${back[1]}">${back[0]}</a> / <span>${p.nome}</span></nav>
       <div class="product__grid">
         <div class="product__img ${p.img || safeImg(cor?.img) ? "has-photo" : ""}" id="pImg" style="--c:${p.cor}">${safeImg(cor?.img) ? `<img src="${safeImg(cor.img)}" alt="${tx(p.nome)} ${tx(cor.nome)}">` : img(p)}</div>
         <div class="product__info">
@@ -591,9 +591,10 @@ SSDB.ready.then(() => {
           ${cores.length ? `<div class="label">Cor: <b id="pCorNome">${tx(cor ? cor.nome : "esgotada")}</b></div>
           <div class="swatches" id="pCores">${cores.map((c, i) => `<button class="swatch ${i === ci ? "is-on" : ""}" data-pcor="${i}" style="--sw:${safeCor(c.hex, "#999999")}" title="${tx(c.nome)}${c.esgotada ? " (esgotada)" : ""}" aria-label="${tx(c.nome)}${c.esgotada ? " (esgotada)" : ""}" ${c.esgotada ? "disabled" : ""}></button>`).join("")}</div>` : ""}
           ${sizes ? `<div class="label">Tamanho</div><div class="chips" id="pSizes">${sizes.map((s, i) => `<button class="chip ${i === 0 ? "is-on" : ""}" data-psize="${s}">${s}</button>`).join("")}</div>` : ""}
+          ${p.tipo === "essencia" ? "" : `<p class="product__desc">${tx(SEO.texto(p))}</p>`}
           <table class="specs">${specs.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("")}</table>
           <div class="product__actions">
-            ${soLoja(p) ? `<a class="btn btn--dark btn--lg" href="#/loja">Só na loja física — ver morada</a>`
+            ${soLoja(p) ? `<a class="btn btn--dark btn--lg" href="/loja">Só na loja física — ver morada</a>`
               : p.preco == null
               ? `<a class="btn btn--dark btn--lg" href="https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(`Olá! Qual o preço da ${p.nome} (${p.altura} cm)?`)}" target="_blank" rel="noopener">Pedir preço no WhatsApp</a>`
               : p.esgotado || semCor ? `<button class="btn btn--ghost btn--lg" disabled>Esgotado de momento</button>`
@@ -621,23 +622,41 @@ SSDB.ready.then(() => {
      ROUTER
      ========================================================= */
   function parse() {
-    const h = location.hash.replace(/^#\/?/, "");
-    const [path, qs] = h.split("?");
-    const q = Object.fromEntries(new URLSearchParams(qs || ""));
-    const parts = path.split("/").filter(Boolean);
+    const q = Object.fromEntries(new URLSearchParams(location.search));
+    const parts = location.pathname.split("/").filter(Boolean);
     return { route: parts[0] || "home", arg: parts[1], q };
+  }
+  // endereços antigos (/#/p/x, partilhados antes) → endereço novo
+  function semHash() {
+    if (!location.hash.startsWith("#/")) return false;
+    history.replaceState(null, "", safeLink(location.hash.slice(2).split("?")[0]) + (location.hash.includes("?") ? "?" + location.hash.split("?")[1] : ""));
+    return true;
+  }
+  // título, descrição e endereço oficial de cada página (js/seo.js)
+  function seo(route, arg) {
+    const p = route === "produto" ? byId[arg] : null;
+    const pub = p && !soLoja(p);
+    const s = pub ? SEO.produto(p) : route === "produto" ? { titulo: SEO.NOME, desc: SEO.PAGINAS.home.desc, noindex: true } : SEO.PAGINAS[route] || SEO.PAGINAS.home;
+    const noindex = s.noindex || (route === "packs" && !PACKS.some(x => !temTabaco(x)));
+    document.title = s.titulo;
+    $('meta[name="description"]').content = s.desc;
+    $('meta[name="robots"]').content = noindex ? "noindex, follow" : "index, follow";
+    let c = $('link[rel="canonical"]');
+    if (noindex) { c?.remove(); return; }
+    if (!c) { c = document.createElement("link"); c.rel = "canonical"; document.head.append(c); }
+    c.href = SEO.SITE + (pub ? s.caminho : SEO.PAGINAS[route] && route !== "home" ? "/" + route : "/");
   }
 
   function render() {
     const { route, arg, q } = parse();
-    const view = route === "p" ? views.product : views[route] || views.home;
+    const view = route === "produto" ? views.product : views[route] || views.home;
     $("#app").innerHTML = view(q, arg);
     $$(".nav a[data-route]").forEach(a => a.classList.toggle("is-active", a.dataset.route === route));
     closeAll();
     window.scrollTo({ top: 0, behavior: "instant" });
-    if (route === "home" || !views[route] && route !== "p") initSlider();
+    if (route === "home" || !views[route] && route !== "produto") initSlider();
     if (route === "shishas") applyShishaFilters();
-    document.title = route === "home" ? "Shisha Store Amadora — Shishas, Carvão e Acessórios" : `${$("#app h1")?.textContent || "Shisha Store"} · Shisha Store Amadora`;
+    seo(route, arg);
   }
 
   /* ---------- Slider ---------- */
@@ -693,8 +712,8 @@ SSDB.ready.then(() => {
     if (mode === "fav") {
       $("#drawerTitle").textContent = "Favoritos";
       body.innerHTML = favs.length ? favs.map(id => byId[id]).filter(Boolean).map(p => `
-        <div class="line"><a class="line__img" href="#/p/${p.id}">${img(p)}</a>
-          <div class="line__info"><a href="#/p/${p.id}"><strong>${p.nome}</strong></a><span class="muted">${p.marca}</span><span>${eur(p.preco)}</span></div>
+        <div class="line"><a class="line__img" href="/produto/${p.id}">${img(p)}</a>
+          <div class="line__info"><a href="/produto/${p.id}"><strong>${p.nome}</strong></a><span class="muted">${p.marca}</span><span>${eur(p.preco)}</span></div>
           <button class="icon-btn" data-fav="${p.id}" aria-label="Remover"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join("")
         : `<p class="empty">Ainda não tens favoritos. Toca no ♡ de um produto para o guardar.</p>`;
       foot.innerHTML = "";
@@ -702,11 +721,11 @@ SSDB.ready.then(() => {
       $("#drawerTitle").textContent = "O teu carrinho";
       const total = cart.reduce((s, c) => s + (priceOf(c) || 0) * c.qty, 0);
       body.innerHTML = cart.length ? cart.map((c, idx) => { const p = byId[c.id], ci = coresOf(p).find(x => x.nome === c.variant); return `
-        <div class="line"><a class="line__img" href="#/p/${p.id}">${safeImg(ci?.img) ? `<img src="${safeImg(ci.img)}" alt="">` : img(p)}</a>
+        <div class="line"><a class="line__img" href="/produto/${p.id}">${safeImg(ci?.img) ? `<img src="${safeImg(ci.img)}" alt="">` : img(p)}</a>
           <div class="line__info"><strong>${p.nome}</strong><span class="muted">${p.marca}${c.variant ? " · " + (ci ? "Cor: " : "") + tx(c.variant) : ""}</span>
             <div class="qty"><button data-qty="${idx}" data-d="-1" aria-label="Menos">−</button><span>${c.qty}</span><button data-qty="${idx}" data-d="1" aria-label="Mais">+</button></div></div>
           <strong>${eur(lineTotal(c))}</strong></div>`; }).join("")
-        : `<p class="empty">O carrinho está vazio.</p><a class="btn btn--dark" href="#/shishas">Ver shishas</a>`;
+        : `<p class="empty">O carrinho está vazio.</p><a class="btn btn--dark" href="/shishas">Ver shishas</a>`;
       foot.innerHTML = cart.length ? `
         <div class="total"><span>Total</span><strong>${totalTxt(total)}</strong></div>
         <div class="checkout">
@@ -715,7 +734,7 @@ SSDB.ready.then(() => {
           <p class="checkout__err" id="ckErr" hidden></p>
         </div>
         <button class="btn btn--wa btn--lg btn--block" id="waOrder">Encomendar por WhatsApp</button>
-        <p class="muted small">Usamos o teu nome e telemóvel só para tratar da encomenda (<a class="link" href="#/privacidade">privacidade</a>). Pagamento e levantamento na loja: ${tx(STORE.morada)}.</p>` : "";
+        <p class="muted small">Usamos o teu nome e telemóvel só para tratar da encomenda (<a class="link" href="/privacidade">privacidade</a>). Pagamento e levantamento na loja: ${tx(STORE.morada)}.</p>` : "";
     }
     open($("#cartDrawer"));
   }
@@ -747,7 +766,7 @@ SSDB.ready.then(() => {
     const out = $("#searchResults");
     if (q.length < 2) { out.innerHTML = ""; return; }
     const res = ALL.filter(p => (p.tipo !== "essencia" || essOk()) && `${p.nome} ${p.marca} ${p.sub || ""} ${p.tipo}`.toLowerCase().includes(q)).slice(0, 8);
-    out.innerHTML = res.length ? res.map(p => `<a href="#/p/${p.id}" class="sr"><span class="sr__img">${img(p)}</span><span><strong>${p.nome}</strong><small>${p.marca}</small></span><span>${eur(p.preco)}</span></a>`).join("")
+    out.innerHTML = res.length ? res.map(p => `<a href="/produto/${p.id}" class="sr"><span class="sr__img">${img(p)}</span><span><strong>${p.nome}</strong><small>${p.marca}</small></span><span>${eur(p.preco)}</span></a>`).join("")
       : `<p class="muted">Sem resultados para “${q}”.</p>`;
   }
 
@@ -847,7 +866,18 @@ SSDB.ready.then(() => {
     if (e.target.id === "essSearch") filterEss();
   });
   window.addEventListener("scroll", () => $("#header").classList.toggle("is-scrolled", scrollY > 10), { passive: true });
-  window.addEventListener("hashchange", render);
+  window.addEventListener("hashchange", () => { if (semHash()) render(); });
+  window.addEventListener("popstate", () => { if (!location.hash.startsWith("#/")) render(); });
+  // links da loja: muda de página sem recarregar
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a[href]");
+    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.target || a.origin !== location.origin) return;
+    const r = a.pathname.split("/").filter(Boolean)[0] || "";
+    if (r && r !== "produto" && !Object.hasOwn(SEO.PAGINAS, r)) return;
+    e.preventDefault();
+    if (a.pathname + a.search !== location.pathname + location.search) history.pushState(null, "", a.pathname + a.search);
+    render();
+  });
 
   /* ---------- Verificação de idade (18+) ---------- */
   const pedirConsent = () => { if (!consent()) $("#consent").hidden = false; };
@@ -864,8 +894,8 @@ SSDB.ready.then(() => {
     el.innerHTML = `<img class="logo__img" src="${src}" alt="Shisha Store">`;
   });
   $("#year").textContent = new Date().getFullYear();
-  if (semEss) $$('a[href="#/essencias"]').forEach(el => el.remove());
-  if (!PACKS.length) $$('a[href="#/packs"]').forEach(el => el.remove());
+  if (semEss) $$('a[href="/essencias"]').forEach(el => el.remove());
+  if (!PACKS.length) $$('a[href="/packs"]').forEach(el => el.remove());
   $("#footEmpresa").textContent = `${STORE.empresa} · NIPC ${STORE.nif} · Sede: ${STORE.sede} · Matriculada na C.R.C. de ${STORE.conservatoria} · Capital social ${STORE.capital} €`;
   // Dados da loja editáveis no back office
   const tel = $(".topbar__center a");
@@ -880,5 +910,6 @@ SSDB.ready.then(() => {
   set("#footMail", el => { el.textContent = STORE.email; el.href = "mailto:" + STORE.email; });
   set("#footIg", el => { if (/^https:\/\//.test(STORE.instagram || "")) el.href = STORE.instagram; });
   updateBadges();
+  semHash();
   render();
 });

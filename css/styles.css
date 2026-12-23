@@ -377,6 +377,7 @@ svg:not(.art):not(.logo__svg) { width: 22px; height: 22px; fill: none; stroke: c
 .product__info h1 { font-family: var(--display); font-weight: 400; font-size: clamp(30px, 4vw, 44px); line-height: 1.05; margin: 4px 0 12px; }
 .product__price { font-size: 26px; font-weight: 700; margin-bottom: 20px; }
 .product__info .chips { margin-bottom: 20px; }
+.product__desc { margin: 4px 0 16px; line-height: 1.6; }
 .specs { width: 100%; border-collapse: collapse; margin: 8px 0 24px; font-size: 14.5px; }
 .specs th { text-align: left; color: var(--muted); font-weight: 500; width: 110px; padding: 10px 0; border-top: 1px solid var(--line); vertical-align: top; }
 .specs td { padding: 10px 0; border-top: 1px solid var(--line); }
