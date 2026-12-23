@@ -1,8 +1,9 @@
 -- =========================================================
 -- SHISHA STORE — Atualização 6: conformidade legal
 -- Colar no Supabase → SQL Editor → New query → Run (pode repetir-se)
---  1) O público deixa de poder LER as essências (tabaco) e os produtos ocultos.
---     O painel (dono e equipa) continua a ver tudo. Nada é apagado.
+--  1) Com o botão de emergência ligado, a própria base de dados deixa de mostrar
+--     as essências ao público (não só o site). Os produtos ocultos também ficam
+--     privados. O painel (dono e equipa) continua a ver tudo. Nada é apagado.
 --  2) Dados legais da empresa guardados na base de dados
 --  3) Encomendas com mais de 2 anos apagadas sozinhas (prazo da Política de
 --     privacidade); o IP codificado das opiniões também
@@ -13,7 +14,8 @@ drop policy if exists "catalog_read" on public.catalog;
 drop policy if exists catalog_read_publico on public.catalog;
 drop policy if exists catalog_read_painel on public.catalog;
 create policy catalog_read_publico on public.catalog for select to anon
-  using (cat <> 'essencias' and coalesce(data ->> 'oculto', 'false') <> 'true');
+  using ((cat <> 'essencias' or not exists (select 1 from public.settings s where s.id = 1 and s.store ->> 'ocultarEssencias' = 'true'))
+    and coalesce(data ->> 'oculto', 'false') <> 'true');
 create policy catalog_read_painel on public.catalog for select to authenticated
   using (public.papel() in ('dono', 'equipa'));
 
@@ -24,6 +26,7 @@ update public.settings set store = store
   || case when coalesce(store ->> 'sede', '') = '' then '{"sede":"Praceta João Villaret, 2A, Loja, 2620-149 Póvoa de Santo Adrião"}'::jsonb else '{}'::jsonb end
   || case when coalesce(store ->> 'capital', '') = '' then '{"capital":"130 000,00"}'::jsonb else '{}'::jsonb end
   || case when coalesce(store ->> 'conservatoria', '') = '' then '{"conservatoria":"Loures"}'::jsonb else '{}'::jsonb end
+  || case when coalesce(store ->> 'email', '') = '' then '{"email":"shishastoreamadora@gmail.com"}'::jsonb else '{}'::jsonb end
 where id = 1;
 
 -- 3) Limpeza automática (todos os dias às 04:10)

@@ -6,7 +6,7 @@ Não há pagamentos no site: as encomendas são reservas por WhatsApp.
 ## O que inclui
 - Página inicial com carrossel, categorias, novidades, packs e loja física (mapa e horário)
 - Catálogo de shishas com filtros por marca, estilo e tamanho
-- Sem tabaco nem essências (Lei n.º 37/2007) e mapa do Google só com consentimento
+- Essências com aviso +18, sem reserva online e com botão de emergência; mapa do Google só com consentimento
 - Carvão, acessórios e packs
 - Página de produto, favoritos, pesquisa e carrinho com encomenda por WhatsApp
 - Verificação de idade (+18) e versão adaptada a telemóvel

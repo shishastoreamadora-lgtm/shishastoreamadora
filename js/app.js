@@ -10,10 +10,19 @@ SSDB.ready.then(() => {
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   };
 
+  /* ---------- Essências (tabaco): 3 camadas ----------
+     1) painel → 🚨 esconde tudo (semEss)
+     2) mesmo ligadas, só aparecem depois de o visitante confirmar que quer entrar na secção (essOk)
+     3) nunca vão para o carrinho: a venda é só na loja física (soLoja) */
+  const semEss = !!STORE.ocultarEssencias;
+  const essOk = () => { try { return !semEss && sessionStorage.getItem("ss_ess") === "1"; } catch { return false; } };
+  if (!STORE.precoEssencias) ESSENCIAS.forEach(e => { e.precos = Object.fromEntries(Object.keys(e.precos || {}).map(k => [k, null])); });
+
   /* ---------- Catálogo unificado ---------- */
   const tamanho = (cm) => cm <= 30 ? "mini" : cm <= 45 ? "medio" : "grande";
   const ALL = [
     ...SHISHAS.map(p => ({ ...p, tipo: "shisha", tamanho: tamanho(p.altura), sub: `${p.altura} cm` })),
+    ...ESSENCIAS.map(p => ({ ...p, tipo: "essencia", nome: p.sabor, preco: Object.values(p.precos || {})[0], sub: p.notas })),
     ...CARVAO.map(p => ({ ...p, tipo: "carvao" })),
     ...ACESSORIOS.map(p => ({ ...p, tipo: "acessorio" })),
     ...PACKS.map(p => ({ ...p, tipo: "pack", marca: "Shisha Store", sub: p.inclui.join(" · ") })),
@@ -25,12 +34,14 @@ SSDB.ready.then(() => {
     const p = ALL.find(x => x.id === id); if (p && !p.img && !p.semFoto) p.img = stock(k);
   });
   const byId = Object.fromEntries(ALL.map(p => [p.id, p]));
+  const soLoja = (p) => p.tipo === "essencia" || temTabaco(p);
   const photo = (id, alt = "") => `<img src="img/${id}.jpg" alt="${alt}" loading="lazy">`;
 
   const img = (p) => {
     if (p.img) return `<img src="${p.img}" alt="${p.nome}" loading="lazy">`;
     switch (p.tipo) {
       case "shisha": return Art.shisha(p.cor, p.altura);
+      case "essencia": return Art.essencia(p.cor, p.sabor);
       case "carvao": return p.nome.toLowerCase().includes("forno") ? Art.acessorio(p.cor, p.nome) : Art.carvao(p.cor);
       case "pack": return Art.pack(p.cor);
       default: return Art.acessorio(p.cor, p.nome);
@@ -38,7 +49,7 @@ SSDB.ready.then(() => {
   };
 
   /* ---------- Estado ---------- */
-  let cart = store.get("ss_cart", []).filter(c => byId[c.id] && !byId[c.id].esgotado);
+  let cart = store.get("ss_cart", []).filter(c => byId[c.id] && !byId[c.id].esgotado && !soLoja(byId[c.id]));
   let favs = store.get("ss_favs", []);
 
   const heart = `<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>`;
@@ -103,6 +114,27 @@ SSDB.ready.then(() => {
       + (rv.length ? `<span class="card__rating"><b>★</b> ${num1(avgOf(rv))} <span class="muted">(${rv.length})</span></span>` : "");
   }
 
+  /* ---------- Tarjeta de essência (estilo Hookah.com) ---------- */
+  function essCard(raw) {
+    const p = byId[raw.id];
+    const sizes = Object.keys(p.precos);
+    const fav = favs.includes(p.id);
+    return `<article class="ess" data-id="${p.id}" style="--c:${p.cor}">
+      <button class="card__fav ${fav ? "is-on" : ""}" data-fav="${p.id}" aria-label="Favorito">${heart}</button>
+      <a class="ess__img ${p.img ? "has-photo" : ""}" href="#/p/${p.id}">${img(p)}${p.img ? `<span class="ess__label">${p.marca}</span>` : ""}</a>
+      <div class="ess__sizes" role="group" aria-label="Tamanho">
+        ${sizes.map((s, i) => `<button class="chip-sm ${i === 0 ? "is-on" : ""}" data-size="${s}">${s}</button>`).join("")}
+      </div>
+      <span class="card__brand">${p.marca}</span>
+      <a class="ess__name" href="#/p/${p.id}">${p.sabor}</a>
+      <p class="ess__notes">${p.notas}</p>
+      <div class="ess__foot">
+        <span class="card__price" data-price>${eur(p.precos[sizes[0]])}</span>
+        ${p.esgotado ? `<span class="muted small">Esgotado</span>` : `<a class="btn btn--ghost btn--sm" href="#/loja">Só na loja física</a>`}
+      </div>
+    </article>`;
+  }
+
   /* =========================================================
      VISTAS
      ========================================================= */
@@ -120,14 +152,14 @@ SSDB.ready.then(() => {
     const amb = { ...d.ambiente, ...(h.ambiente || {}) };
     if (amb.link === "packs" && !PACKS.length) { amb.link = "shishas"; amb.cta = "Ver shishas"; }
     return limparHome({ slides: arr("slides"), promos: arr("promos"), categorias: arr("categorias"), novidades: h.novidades || d.novidades,
-      faixa: { ...d.faixa, ...(h.faixa || {}) }, ambiente: amb, secoes: mergeSecoes(h.secoes) });
+      faixa: { ...d.faixa, ...(h.faixa || {}) }, ambiente: amb, secoes: mergeSecoes(h.secoes) }, semEss);
   }
 
   views.home = () => {
     const H = homeCfg();
     const slides = H.slides.filter(s => s.ativo !== false);
     const promos = H.promos.filter(s => s.ativo !== false);
-    const counts = { shishas: SHISHAS.length, carvao: CARVAO.length, acessorios: ACESSORIOS.length, packs: PACKS.length };
+    const counts = { shishas: SHISHAS.length, essencias: ESSENCIAS.length, carvao: CARVAO.length, acessorios: ACESSORIOS.length, packs: PACKS.length };
     const DUR = { lenta: "60s", normal: "38s", rapida: "22s" };
 
     const slideHTML = (s, i) => {
@@ -176,6 +208,16 @@ SSDB.ready.then(() => {
           <div class="section__head"><h2 class="h2">Novidades</h2><a class="link" href="#/shishas">Ver todas as shishas →</a></div>
           <div class="grid grid--4">${list.map(card).join("")}</div>
         </section>` : ""; },
+      essencias: () => essOk() && ESSENCIAS.length ? `
+        <section class="ess-band">
+          <div class="container section">
+            <div class="section__head">
+              <div><span class="eyebrow">Venda só na loja física</span><h2 class="h2">Essências Adalya</h2></div>
+              <a class="link" href="#/essencias">Ver todos os sabores →</a>
+            </div>
+            <div class="grid grid--4">${ESSENCIAS.slice(0, 4).map(essCard).join("")}</div>
+          </div>
+        </section>` : "",
       packs: () => PACKS.length ? `
         <section class="container section">
           <div class="section__head"><h2 class="h2">Packs completos</h2><a class="link" href="#/packs">Ver packs →</a></div>
@@ -250,7 +292,7 @@ SSDB.ready.then(() => {
         <div class="pack__body">
           <h3>${p.nome}</h3>
           <ul>${p.inclui.map(i => `<li>${i}</li>`).join("")}</ul>
-          <div class="pack__foot"><span class="pack__price">${eur(p.preco)}</span>${p.esgotado ? `<button class="btn btn--ghost" disabled>Esgotado</button>` : `<button class="btn btn--dark" data-add="${p.id}">Adicionar</button>`}</div>
+          <div class="pack__foot"><span class="pack__price">${eur(p.preco)}</span>${p.esgotado ? `<button class="btn btn--ghost" disabled>Esgotado</button>` : temTabaco(p) ? `<a class="btn btn--ghost" href="#/loja">Só na loja física</a>` : `<button class="btn btn--dark" data-add="${p.id}">Adicionar</button>`}</div>
         </div>
       </article>`).join("")}</div>`;
   }
@@ -371,6 +413,51 @@ SSDB.ready.then(() => {
     $$("[data-filter]").forEach(b => b.classList.toggle("is-on", sel(b.dataset.filter).includes(b.dataset.value)));
   }
 
+  /* ---------- ESSÊNCIAS (área própria, estilo Hookah.com) ---------- */
+  const essOff = () => `
+    <section class="container section legal">
+      <h1 class="h2">Visita-nos na loja</h1>
+      <p>Esta secção não está disponível online. Passa pela nossa loja em ${tx(STORE.morada)} — teremos todo o gosto em ajudar.</p>
+      <a class="btn btn--dark" href="#/loja">Ver morada e horário</a>
+    </section>`;
+  // 2.ª camada: aviso antes de mostrar qualquer essência
+  const essAviso = () => `
+    <section class="container section legal">
+      <h1 class="h2">Secção reservada a maiores de 18 anos</h1>
+      <p>Esta secção tem <b>informação sobre produtos de tabaco</b> para shisha. Não se vendem nem se reservam no site: só na loja física, a maiores de 18 anos e com documento de identificação.</p>
+      <p><b>Fumar prejudica gravemente a sua saúde e a dos que o rodeiam.</b></p>
+      <p><button class="btn btn--dark" id="essSim">Tenho 18 anos e quero ver</button> <a class="btn btn--ghost" href="#/">Voltar</a></p>
+    </section>`;
+  views.essencias = () => semEss ? essOff() : !essOk() ? essAviso() : `
+    <section class="page-hero page-hero--ess" style="--hero-bg:url('${new URL(stock("tabaco"), location.href).href}')"><div class="container">
+      <nav class="crumbs"><a href="#/">Início</a> / <span>Essências</span></nav>
+      <span class="eyebrow eyebrow--light">Venda só na loja física</span>
+      <h1>Essências</h1>
+      <p>Sabores disponíveis na loja. Fumar prejudica gravemente a sua saúde e a dos que o rodeiam.</p>
+    </div></section>
+    <section class="container section">
+      <div class="ess-tools">
+        <div class="chips" id="essFilter">
+          ${[["all", "Todos"], ["fruta", "Frutados"], ["menta", "Com menta / gelo"]].map(([v, t], i) => `<button class="chip ${i === 0 ? "is-on" : ""}" data-ess="${v}">${t}</button>`).join("")}
+        </div>
+        <input type="search" class="ess-search" id="essSearch" placeholder="Procurar sabor…">
+      </div>
+      <div class="grid grid--4" id="essGrid">${ESSENCIAS.map(essCard).join("")}</div>
+    </section>`;
+
+  function filterEss() {
+    const f = $("#essFilter .is-on").dataset.ess;
+    const q = $("#essSearch").value.trim().toLowerCase();
+    const list = ESSENCIAS.filter(p => {
+      const txt = (p.sabor + " " + p.notas).toLowerCase();
+      if (q && !txt.includes(q)) return false;
+      if (f === "menta") return /menta|gelo|ice|hortelã/.test(txt);
+      if (f === "fruta") return !/^mint$/i.test(p.sabor);
+      return true;
+    });
+    $("#essGrid").innerHTML = list.map(essCard).join("") || `<p class="empty">Nenhum sabor encontrado.</p>`;
+  }
+
   /* ---------- LISTAS SIMPLES ---------- */
   const simpleList = (titulo, desc, tipo, crumb, bg) => () => `
     <section class="page-hero ${bg ? "page-hero--photo" : ""}" ${bg ? `style="--hero-bg:url('${new URL(bg, location.href).href}')"` : ""}><div class="container">
@@ -405,7 +492,7 @@ SSDB.ready.then(() => {
     <section class="page-hero"><div class="container"><nav class="crumbs"><a href="#/">Início</a> / <span>${title}</span></nav><h1>${title}</h1></div></section>
     <section class="container section legal">${body}</section>`;
   const owner = () => `<b>${tx(STORE.empresa)}</b>, com sede em ${tx(STORE.sede)}, NIPC ${tx(STORE.nif)}, matriculada na Conservatória do Registo Comercial de ${tx(STORE.conservatoria)} sob o mesmo número, com o capital social de ${tx(STORE.capital)} €`;
-  const contacto = () => [STORE.email && `email ${tx(STORE.email)}`, `telefone e WhatsApp ${tx(STORE.telefone)}`].filter(Boolean).join(" · ");
+  const contacto = () => [STORE.email && `email <a class="link" href="mailto:${tx(STORE.email)}">${tx(STORE.email)}</a>`, `telefone e WhatsApp ${tx(STORE.telefone)}`].filter(Boolean).join(" · ");
   views.privacidade = () => legalPage("Política de privacidade", `
     <p class="muted small">Última atualização: 23 de dezembro de 2026.</p>
     <h2>1. Quem é o responsável pelos seus dados</h2>
@@ -425,7 +512,7 @@ SSDB.ready.then(() => {
       <li>IP codificado: até 2 anos, junto com a encomenda ou opinião a que diz respeito.</li>
     </ul>
     <h2>4. Cookies e dados guardados no seu dispositivo</h2>
-    <p><b>Essenciais (não precisam de consentimento).</b> Este site não usa cookies próprios. Guarda no seu navegador (armazenamento local) apenas o necessário para funcionar: o carrinho, os favoritos, a confirmação de idade, a sua escolha sobre o mapa, uma cópia temporária do catálogo e a hora das opiniões que enviou (para evitar envios repetidos). Não guardamos aí o seu nome nem o seu telemóvel.</p>
+    <p><b>Essenciais (não precisam de consentimento).</b> Este site não usa cookies próprios. Guarda no seu navegador (armazenamento local) apenas o necessário para funcionar: o carrinho, os favoritos, a confirmação de idade, a sua escolha sobre o mapa, a confirmação para ver a secção de essências (só até fechar a página), uma cópia temporária do catálogo e a hora das opiniões que enviou (para evitar envios repetidos). Não guardamos aí o seu nome nem o seu telemóvel.</p>
     <p><b>Google Maps (só com o seu consentimento).</b> O mapa da loja é fornecido pela Google Ireland Ltd., que pode instalar cookies e receber o seu endereço IP. Enquanto não aceitar, o mapa não é carregado e nada é enviado à Google. Pode mudar de ideias a qualquer momento: <button class="link" id="consentOpen2">alterar preferências</button>. A escolha é válida por 6 meses. Os cookies que a Google já tenha instalado apagam-se nas definições do navegador.</p>
     <p>Não usamos cookies de publicidade nem de estatística.</p>
     <h2>5. Quem nos ajuda a tratar os dados</h2>
@@ -446,7 +533,7 @@ SSDB.ready.then(() => {
     <p>O acesso ao site e a compra de artigos são exclusivos a maiores de 18 anos. No levantamento é pedido um documento de identificação com fotografia.</p>
     <h2>3. Como funcionam as encomendas</h2>
     <p>As encomendas feitas no site são <b>reservas</b>: são-nos enviadas por WhatsApp e só ficam confirmadas quando respondermos. O pagamento e a entrega fazem-se na loja física (${tx(STORE.morada)}), onde pode ver os produtos antes de pagar; a venda considera-se celebrada na loja, nesse momento. A reserva não obriga a comprar e pode ser cancelada a qualquer momento, sem custos, por WhatsApp ou telefone. Guardamos a reserva durante 7 dias, salvo outro prazo combinado.</p>
-    <p>Este site não vende, não reserva nem publicita produtos de tabaco ou à base de plantas para fumar (Lei n.º 37/2007).</p>
+    <p>Os produtos de tabaco e à base de plantas para fumar <b>não se vendem nem se reservam neste site</b>. São vendidos apenas na loja física, a maiores de 18 anos (Lei n.º 37/2007).</p>
     <h2>4. Preços e disponibilidade</h2>
     <p>Os preços estão em euros e incluem IVA à taxa legal em vigor. Os produtos estão sujeitos à disponibilidade em stock. Em caso de erro evidente de preço ou de rutura de stock, avisamos antes de confirmar a reserva.</p>
     <h2>5. Direito de livre resolução (14 dias)</h2>
@@ -478,7 +565,8 @@ SSDB.ready.then(() => {
   views.product = (_, id) => {
     const p = byId[id];
     if (!p) return `<section class="container section"><h1>Produto não encontrado</h1><a class="link" href="#/">Voltar ao início</a></section>`;
-    const back = { shisha: ["Shishas", "shishas"], carvao: ["Carvão", "carvao"], acessorio: ["Acessórios", "acessorios"], pack: ["Packs", "packs"] }[p.tipo];
+    if (p.tipo === "essencia" && !essOk()) return semEss ? essOff() : essAviso();
+    const back = { shisha: ["Shishas", "shishas"], essencia: ["Essências", "essencias"], carvao: ["Carvão", "carvao"], acessorio: ["Acessórios", "acessorios"], pack: ["Packs", "packs"] }[p.tipo];
     const sizes = p.precos ? Object.keys(p.precos) : null;
     const cores = coresOf(p), ci = cores.findIndex(c => !c.esgotada), cor = cores[ci];
     const semCor = cores.length > 0 && ci === -1;   // todas as cores esgotadas
@@ -486,6 +574,7 @@ SSDB.ready.then(() => {
     const related = ALL.filter(x => x.tipo === p.tipo && x.id !== p.id).slice(0, 4);
     const specs = p.tipo === "shisha"
       ? [["Marca", p.marca], ["Altura", p.altura + " cm"], ["Estilo", { moderno: "Moderna", tradicional: "Tradicional", led: "Com LED", portatil: "Portátil" }[p.estilo]], ["Inclui", p.inclui]]
+      : p.tipo === "essencia" ? [["Marca", p.marca], ["Notas", p.notas], ["Tamanhos", sizes.join(" · ")]]
       : p.tipo === "pack" ? [["Inclui", p.inclui.join(", ")]]
       : [["Marca", p.marca]];
     return `
@@ -503,7 +592,8 @@ SSDB.ready.then(() => {
           ${sizes ? `<div class="label">Tamanho</div><div class="chips" id="pSizes">${sizes.map((s, i) => `<button class="chip ${i === 0 ? "is-on" : ""}" data-psize="${s}">${s}</button>`).join("")}</div>` : ""}
           <table class="specs">${specs.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("")}</table>
           <div class="product__actions">
-            ${p.preco == null
+            ${soLoja(p) ? `<a class="btn btn--dark btn--lg" href="#/loja">Só na loja física — ver morada</a>`
+              : p.preco == null
               ? `<a class="btn btn--dark btn--lg" href="https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(`Olá! Qual o preço da ${p.nome} (${p.altura} cm)?`)}" target="_blank" rel="noopener">Pedir preço no WhatsApp</a>`
               : p.esgotado || semCor ? `<button class="btn btn--ghost btn--lg" disabled>Esgotado de momento</button>`
               : `<button class="btn btn--dark btn--lg" data-add="${p.id}" ${sizes ? `data-variant="${sizes[0]}"` : cor ? `data-variant="${tx(cor.nome)}"` : ""} id="pAdd">Adicionar ao carrinho</button>`}
@@ -522,7 +612,7 @@ SSDB.ready.then(() => {
           ${reviewForm(p.id)}
         </div>
       </div>
-      ${related.length ? `<div class="section"><h2 class="h2">Também podes gostar</h2><div class="grid grid--4">${related.map(card).join("")}</div></div>` : ""}
+      ${related.length ? `<div class="section"><h2 class="h2">Também podes gostar</h2><div class="grid grid--4">${(p.tipo === "essencia" ? related.map(essCard) : related.map(card)).join("")}</div></div>` : ""}
     </section>`;
   };
 
@@ -580,6 +670,7 @@ SSDB.ready.then(() => {
   const totalTxt = (total) => cart.some(c => priceOf(c) == null) ? (total ? `${eur(total)} + sob consulta` : "Sob consulta") : eur(total);
   function saveCart() { store.set("ss_cart", cart); updateBadges(); }
   function addToCart(id, variant) {
+    if (soLoja(byId[id])) return toast("Este artigo só se vende na loja física");
     const ex = cart.find(c => c.id === id && c.variant === (variant || null));
     ex ? ex.qty++ : cart.push({ id, variant: variant || null, qty: 1 });
     saveCart();
@@ -654,7 +745,7 @@ SSDB.ready.then(() => {
     q = q.trim().toLowerCase();
     const out = $("#searchResults");
     if (q.length < 2) { out.innerHTML = ""; return; }
-    const res = ALL.filter(p => `${p.nome} ${p.marca} ${p.sub || ""} ${p.tipo}`.toLowerCase().includes(q)).slice(0, 8);
+    const res = ALL.filter(p => (p.tipo !== "essencia" || essOk()) && `${p.nome} ${p.marca} ${p.sub || ""} ${p.tipo}`.toLowerCase().includes(q)).slice(0, 8);
     out.innerHTML = res.length ? res.map(p => `<a href="#/p/${p.id}" class="sr"><span class="sr__img">${img(p)}</span><span><strong>${p.nome}</strong><small>${p.marca}</small></span><span>${eur(p.preco)}</span></a>`).join("")
       : `<p class="muted">Sem resultados para “${q}”.</p>`;
   }
@@ -680,12 +771,18 @@ SSDB.ready.then(() => {
     if (t.dataset.add) { addToCart(t.dataset.add, t.dataset.variant); return; }
     if (t.id === "waOrder") { checkout(); return; }
     if (t.id === "consentYes" || t.id === "mapOk") { setConsent(true); return; }
+    if (t.id === "essSim") { try { sessionStorage.setItem("ss_ess", "1"); } catch {} render(); return; }
     if (t.id === "consentNo") { setConsent(false); return; }
     if (t.id === "consentOpen" || t.id === "consentOpen2") { openConsent(); return; }
     if (t.dataset.fav) { toggleFav(t.dataset.fav); if ($("#cartDrawer").classList.contains("is-open") && $("#drawerTitle").textContent === "Favoritos") openDrawer("fav"); return; }
     if (t.dataset.qty != null && t.dataset.d) {
       const c = cart[+t.dataset.qty]; c.qty += +t.dataset.d; if (c.qty <= 0) cart.splice(+t.dataset.qty, 1);
       saveCart(); openDrawer("cart"); return;
+    }
+    if (t.dataset.size) { // tamanho na tarjeta de essência
+      const art = t.closest(".ess"), p = byId[art.dataset.id];
+      $$(".chip-sm", art).forEach(b => b.classList.toggle("is-on", b === t));
+      $("[data-price]", art).textContent = eur(p.precos[t.dataset.size]); return;
     }
     if (t.dataset.pcor != null) { // cor na página de produto
       const p = byId[parse().arg], c = coresOf(p)[+t.dataset.pcor]; if (!c) return;
@@ -704,13 +801,14 @@ SSDB.ready.then(() => {
     if (t.dataset.psize) { // tamanho na página de produto
       const p = byId[parse().arg];
       $$("#pSizes .chip").forEach(b => b.classList.toggle("is-on", b === t));
-      $("#pPrice").textContent = eur(p.precos[t.dataset.psize]); $("#pAdd").dataset.variant = t.dataset.psize; return;
+      $("#pPrice").textContent = eur(p.precos[t.dataset.psize]); if ($("#pAdd")) $("#pAdd").dataset.variant = t.dataset.psize; return;
     }
     if (t.dataset.filter) { // botões "Compra por…"
       const box = $(`input[data-f="${t.dataset.filter}"][value="${t.dataset.value}"]`);
       box.checked = !box.checked; applyShishaFilters(); $("#results").scrollIntoView({ behavior: "smooth", block: "start" }); return;
     }
     if (t.hasAttribute("data-clear")) { $$("#filters input").forEach(i => i.type === "checkbox" ? i.checked = false : i.value = ""); applyShishaFilters(); return; }
+    if (t.dataset.ess) { $$("#essFilter .chip").forEach(b => b.classList.toggle("is-on", b === t)); filterEss(); return; }
     if (t.id === "openFilters") { $("#filters").classList.add("is-open"); $("#overlay").classList.add("is-on"); return; }
     if (t.hasAttribute("data-close")) { closeAll(); return; }
 
@@ -745,6 +843,7 @@ SSDB.ready.then(() => {
   document.addEventListener("input", e => {
     if (e.target.id === "searchInput") search(e.target.value);
     if (e.target.matches("[data-price]")) applyShishaFilters();
+    if (e.target.id === "essSearch") filterEss();
   });
   window.addEventListener("scroll", () => $("#header").classList.toggle("is-scrolled", scrollY > 10), { passive: true });
   window.addEventListener("hashchange", render);
@@ -764,18 +863,20 @@ SSDB.ready.then(() => {
     el.innerHTML = `<img class="logo__img" src="${src}" alt="Shisha Store">`;
   });
   $("#year").textContent = new Date().getFullYear();
+  if (semEss) $$('a[href="#/essencias"]').forEach(el => el.remove());
   if (!PACKS.length) $$('a[href="#/packs"]').forEach(el => el.remove());
   $("#footEmpresa").textContent = `${STORE.empresa} · NIPC ${STORE.nif} · Sede: ${STORE.sede} · Matriculada na C.R.C. de ${STORE.conservatoria} · Capital social ${STORE.capital} €`;
   // Dados da loja editáveis no back office
   const tel = $(".topbar__center a");
   if (tel) { tel.textContent = STORE.telefone; tel.href = "tel:+" + STORE.whatsapp; }
-  if (STORE.aviso && !TABACO_TXT.test(STORE.aviso)) $(".topbar__center").textContent = STORE.aviso;
+  if (STORE.aviso && !(semEss && TABACO_TXT.test(STORE.aviso))) $(".topbar__center").textContent = STORE.aviso;
   $$('a[href^="https://wa.me/"]').forEach(a => { if (!a.href.includes("?")) a.href = "https://wa.me/" + STORE.whatsapp; });
   // rodapé com os dados atuais da loja
   const set = (id, fn) => { const el = $(id); if (el) fn(el); };
   set("#footMorada", el => { el.textContent = STORE.morada; });
   set("#footHorario", el => { el.innerHTML = ""; (STORE.horario || []).forEach(([d, h], i) => { if (i) el.append(document.createElement("br")); el.append(`${d}: ${h}`); }); });
   set("#footTel", el => { el.textContent = STORE.telefone; el.href = "tel:+" + STORE.whatsapp; });
+  set("#footMail", el => { el.textContent = STORE.email; el.href = "mailto:" + STORE.email; });
   set("#footIg", el => { if (/^https:\/\//.test(STORE.instagram || "")) el.href = STORE.instagram; });
   updateBadges();
   render();

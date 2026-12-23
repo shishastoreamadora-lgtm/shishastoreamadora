@@ -31,6 +31,7 @@ const LEGAL = {
   sede: "Praceta João Villaret, 2A, Loja, 2620-149 Póvoa de Santo Adrião",
   capital: "130 000,00",
   conservatoria: "Loures",
+  email: "shishastoreamadora@gmail.com",
 };
 const juntarLegal = (s) => { for (const [k, v] of Object.entries(LEGAL)) if (!s[k]) s[k] = v; return s; };
 juntarLegal(STORE);
@@ -71,10 +72,11 @@ const SHISHAS = [
   { id: "acrilico-25", marca: "Acrílico", nome: "Shisha Acrílico", altura: 25, preco: 15, estilo: "portatil", inclui: "Mangueira, pinça, cabeçote de silicone", cor: "#22c55e" },
 ];
 
-/* ---------- TABACO: NUNCA NO SITE ----------
-   Lei n.º 37/2007: é proibido vender tabaco pela Internet (art. 15.º, n.º 1, al. e)) e fazer-lhe
-   qualquer publicidade ou promoção em sites (art. 16.º). As essências são tabaco para cachimbo de água.
-   Existem no painel só como lista interna; a loja nem sequer as pede à base de dados. */
+/* ---------- ESSÊNCIAS (tabaco para cachimbo de água) ----------
+   Lei n.º 37/2007, art. 15.º e 16.º. Regras do site:
+   - só se mostram com o interruptor do painel ligado e depois de o visitante confirmar que quer entrar na secção;
+   - nunca se reservam online: a venda é só na loja física;
+   - a lista vem da base de dados; se ela falhar, não aparece nenhuma. */
 const ESSENCIAS = [];
 const TABACO_TXT = /ess[eê]ncias?|tabaco|nicotina|mela[çc]o|\bsabor(es)?\b/i;
 // frases que não se podem provar (DL 57/2008) ou que promovem a venda destes artigos
@@ -122,6 +124,8 @@ const STOCK = {
   brasas: "photo-1655855055440-bb76fc92e1ba",      // carvão a arder no cabeçote
   carvaoFumo: "photo-1559756224-da6dbeaf45bf",     // cubos de carvão com fumo
   loungeVermelho: "photo-1574238752695-675b86d49267",
+  tabaco: "photo-1683231097406-b02b25e92c0d",      // preparar o tabaco
+  tabaco2: "photo-1683231089717-4dde53471d33",
   loungeNeon: "photo-1762553901129-588842051ea0",
   loungeEscuro: "photo-1734995972049-9ba511033c07",
   cabecote: "photo-1511302188604-d1d5ba206381",    // cabeçote com carvão, fundo escuro
@@ -129,6 +133,18 @@ const STOCK = {
 };
 // Fotos genéricas (sem marcas) por tipo de acessório
 const FOTOS_LIVRES = {
+  "ad-love66": "photo-1589984662646-e7b2e4962f18",
+  "ad-ladykiller": "photo-1635716279493-d1e30afc25a0",
+  "ad-hawaii": "photo-1589820296156-2454bb8a6ad1",
+  "ad-miamor": "photo-1619566636858-adf3ef46400b",
+  "ad-bluemelon": "photo-1783521339549-fde000c3bb52",
+  "ad-icebonbon": "photo-1633158832466-be592c721217",
+  "ad-doubleapple": "photo-1610397962076-02407a169a5b",
+  "ad-grapemint": "photo-1632040282042-7ebb8d90e5da",
+  "ad-lemonmint": "photo-1603653856395-084002e5d39d",
+  "ad-peach": "photo-1639588473831-dd9d014646ae",
+  "ad-mint": "photo-1588908933351-eeb8cd4c4521",
+  "ad-strawberry": "photo-1783711394890-bbe60920b86c",
   "acc-mangueira": "photo-1707737225928-f5b78965e666",
   "acc-boquilha3d": "photo-1646996915297-e81707d38755",
   "acc-pinca": "photo-1668420688223-2681aba9cca6",
@@ -151,16 +167,17 @@ const fotoLocal = (u) => {
 
 /* ---------- PACKS ---------- */
 const PACKS = [
-  { id: "pack-75", nome: "Pack Iniciante", preco: 75, cor: "#b08d57", inclui: ["Shisha", "Mangueira", "Pinça", "Cabeçote de silicone", "Forno", "Carvão", "Boquilha 3D"] },
-  { id: "pack-85", nome: "Pack Completo", preco: 85, cor: "#1c1c1c", inclui: ["Shisha (modelo superior)", "Mangueira", "Pinça", "Cabeçote de silicone", "Forno", "Carvão", "Boquilha 3D"], destaque: true },
+  { id: "pack-75", nome: "Pack Iniciante", preco: 75, cor: "#b08d57", inclui: ["Shisha", "Mangueira", "Pinça", "Cabeçote de silicone", "Forno", "Carvão", "Boquilha 3D", "100g de sabor"] },
+  { id: "pack-85", nome: "Pack Completo", preco: 85, cor: "#1c1c1c", inclui: ["Shisha (modelo superior)", "Mangueira", "Pinça", "Cabeçote de silicone", "Forno", "Carvão", "Boquilha 3D", "100g de sabor"], destaque: true },
 ];
 
 /* ---------- PÁGINA INICIAL (editável no painel → Página inicial) ----------
-   link: "p/<id do produto>" ou uma secção: "shishas", "carvao", "acessorios", "packs", "loja"
+   link: "p/<id do produto>" ou uma secção: "shishas", "essencias", "carvao", "acessorios", "packs", "loja"
    modo: "cheio" = foto a ocupar tudo · "lado" = foto ao lado do texto */
 const HOME_DEFAULT = {
   slides: [
     { ativo: true, kicker: "Nova chegada", titulo: "WOOKAH", sub: "Madeira artesanal · 60 cm. Já disponível na loja.", cta: "Ver shisha", link: "p/wookah-60", img: "img/wookah-60.jpg", modo: "lado", cor: "#6b4423" },
+    { ativo: true, kicker: "Essências", titulo: "ADALYA", sub: "Consulta os sabores disponíveis na loja física.", cta: "Ver essências", link: "essencias", img: stock("tabaco"), modo: "cheio", cor: "#1a0a10" },
     { ativo: true, kicker: "Carvão de coco", titulo: "COCO DALYA", sub: "Caixa de 1kg com 64 peças.", cta: "Ver carvão", link: "carvao", img: stock("carvaoFumo"), modo: "cheio", cor: "#0b0b0b" },
     { ativo: true, kicker: "Tudo incluído", titulo: "PACKS DESDE 75€", sub: "Shisha, mangueira, forno, carvão e boquilha 3D.", cta: "Ver packs", link: "packs", img: "img/pack-85.jpg", modo: "lado", cor: "#262626" },
     { ativo: true, kicker: "Amy Deluxe", titulo: "CARBONO", sub: "Acabamento em fibra de carbono · 45 cm · 80€", cta: "Comprar", link: "p/amy-carbono-45", img: "img/amy-carbono-45.jpg", modo: "lado", cor: "#1e3a8a" },
@@ -175,6 +192,7 @@ const HOME_DEFAULT = {
   },
   categorias: [
     { cat: "shishas", titulo: "Shishas", img: "img/amy-55-50.jpg", cor: "#f4ede4" },
+    { cat: "essencias", titulo: "Essências", img: stock("tabaco2"), cor: "#fde2e4" },
     { cat: "carvao", titulo: "Carvão", img: stock("brasas"), cor: "#e7e5e4" },
     { cat: "acessorios", titulo: "Acessórios", img: "img/acc-paravento.jpg", cor: "#e0f2fe" },
     { cat: "packs", titulo: "Packs", img: "img/pack-75.jpg", cor: "#ede9fe" },
@@ -191,7 +209,7 @@ const HOME_DEFAULT = {
   },
   secoes: [
     { id: "categorias", ativo: true }, { id: "garantias", ativo: true }, { id: "novidades", ativo: true },
-    { id: "packs", ativo: true }, { id: "ambiente", ativo: true },
+    { id: "essencias", ativo: true }, { id: "packs", ativo: true }, { id: "ambiente", ativo: true },
     { id: "marcas", ativo: true }, { id: "opinioes", ativo: true }, { id: "loja", ativo: true },
   ],
 };
@@ -208,22 +226,23 @@ function mergeSecoes(saved) {
   return out;
 }
 
-// Página inicial guardada no painel → sem tabaco, sem frases proibidas e com as fotos do próprio site
-function limparHome(h) {
+// Página inicial guardada no painel → fotos do próprio site e sem frases que não se podem provar.
+// semTabaco = essências escondidas no painel: tira também tudo o que fala delas.
+function limparHome(h, semTabaco) {
   if (!h) return h;
-  const mau = (x) => !x || x.link === "essencias" || x.cat === "essencias" || TABACO_TXT.test([x.kicker, x.titulo, x.sub].join(" "));
+  const mau = (x) => !x || semTabaco && (x.link === "essencias" || x.cat === "essencias" || TABACO_TXT.test([x.kicker, x.titulo, x.sub].join(" ")));
   const item = (x) => { const o = { ...x }; if (o.img) o.img = fotoLocal(o.img); ["kicker", "sub"].forEach(k => { if (PROMO_TXT.test(o[k] || "")) o[k] = ""; }); return o; };
   const o = { ...h };
   ["slides", "promos", "categorias"].forEach(k => { if (Array.isArray(o[k])) o[k] = o[k].filter(x => !mau(x)).map(item); });
-  if (o.faixa) o.faixa = { ...o.faixa, itens: (o.faixa.itens || []).filter(t => !TABACO_TXT.test(t) && !PROMO_TXT.test(t)) };
+  if (o.faixa) o.faixa = { ...o.faixa, itens: (o.faixa.itens || []).filter(t => !(semTabaco && TABACO_TXT.test(t)) && !PROMO_TXT.test(t)) };
   if (o.ambiente) {
     const a = item(o.ambiente), d = HOME_DEFAULT.ambiente;
-    if (TABACO_TXT.test(a.texto || "")) a.texto = d.texto;
-    if (a.link === "essencias") { a.link = "shishas"; a.cta = "Ver shishas"; }
+    if (semTabaco && TABACO_TXT.test(a.texto || "")) a.texto = d.texto;
+    if (semTabaco && a.link === "essencias") { a.link = "shishas"; a.cta = "Ver shishas"; }
     a.tiles = (a.tiles || []).filter(t => !mau(t)).map(item);
     d.tiles.forEach(t => { if (a.tiles.length < 2 && !a.tiles.some(x => x.link === t.link)) a.tiles.unshift({ ...t }); });
     o.ambiente = a;
   }
-  if (Array.isArray(o.secoes)) o.secoes = o.secoes.filter(s => s.id !== "essencias");
+  if (semTabaco && Array.isArray(o.secoes)) o.secoes = o.secoes.filter(s => s.id !== "essencias");
   return o;
 }

@@ -62,8 +62,8 @@ window.SSDB = (() => {
     // Velocidade: usa a última cópia do catálogo guardada no telemóvel do cliente
     // se a internet estiver lenta (mais de 2,5 s), e atualiza-a em segundo plano.
     let cache = null;
-    // versões antigas guardavam aqui as essências e os dados do cliente: apagar do aparelho
-    try { ["ss_cache", "ss_cliente"].forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem("ss_vigia"); } catch {}
+    // versões antigas guardavam aqui os dados do cliente: apagar do aparelho
+    try { ["ss_cache", "ss_cliente"].forEach(k => localStorage.removeItem(k)); } catch {}
     try { cache = JSON.parse(localStorage.getItem("ss_cache2")); } catch {}
     const useData = (d) => { if (d.rows?.length) applyRows(d.rows); if (d.store) Object.assign(STORE, clean(d.store)); if (d.reviews) applyReviews(d.reviews); };
     const fresh = (async () => {
@@ -75,6 +75,11 @@ window.SSDB = (() => {
       ]);
       if (!cat.ok) throw new Error("catalog " + cat.status);
       const d = { t: Date.now(), rows: await cat.json(), store: set.ok ? (await set.json())[0]?.store : null, reviews: rev?.ok ? await rev.json() : [] };
+      // as essências só são pedidas se o painel as tiver ligadas (na dúvida, não aparecem)
+      if (d.store && !d.store.ocultarEssencias) {
+        const ess = await rest("catalog?select=id,cat,pos,data&cat=eq.essencias&order=pos.asc").catch(() => null);
+        if (ess?.ok) d.rows.push(...await ess.json());
+      } else if (!d.store) d.store = { ocultarEssencias: true };
       try { localStorage.setItem("ss_cache2", JSON.stringify(d)); } catch {}
       return d;
     })();
@@ -83,7 +88,7 @@ window.SSDB = (() => {
       useData(await Promise.race([fresh, timeout]));
     } catch (e) {
       if (cache) useData(cache);
-      else console.warn("Sem ligação à base de dados — a usar o catálogo guardado no site.", e);
+      else { STORE.ocultarEssencias = true; console.warn("Sem ligação à base de dados — a usar o catálogo guardado no site.", e); }
     }
   }
 
@@ -91,8 +96,8 @@ window.SSDB = (() => {
   function hideHidden() {
     if (window.SS_ADMIN) return;
     juntarLegal(STORE);
-    ESSENCIAS.length = 0;
-    [SHISHAS, CARVAO, ACESSORIOS, PACKS].forEach(arr => { for (let i = arr.length - 1; i >= 0; i--) if (temTabaco(arr[i])) arr.splice(i, 1); });
+    if (STORE.ocultarEssencias) ESSENCIAS.length = 0;
+    if (STORE.ocultarEssencias) [SHISHAS, CARVAO, ACESSORIOS, PACKS].forEach(arr => { for (let i = arr.length - 1; i >= 0; i--) if (temTabaco(arr[i])) arr.splice(i, 1); });
     Object.values(LISTS).forEach(arr => { for (let i = arr.length - 1; i >= 0; i--) if (arr[i].oculto) arr.splice(i, 1); });
   }
 

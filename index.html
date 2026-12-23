@@ -8,8 +8,8 @@
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#111111">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
-  <script src="js/frame-guard.js?v=20261223a"></script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <script src="js/frame-guard.js?v=20261223b"></script>
   <link rel="canonical" href="https://shishastoreamadora.pt/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Shisha Store Amadora">
@@ -29,6 +29,7 @@
     "image": "https://shishastoreamadora.pt/img/og-image.jpg",
     "logo": "https://shishastoreamadora.pt/img/logo-h.png",
     "telephone": "+351910614646",
+    "email": "shishastoreamadora@gmail.com",
     "address": { "@type": "PostalAddress", "streetAddress": "Rua João Hogan, nº 6", "addressLocality": "Amadora", "addressRegion": "Venda Nova", "addressCountry": "PT" },
     "openingHoursSpecification": [
       { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"], "opens": "10:00", "closes": "12:00" },
@@ -40,8 +41,8 @@
   </script>
   <link rel="icon" type="image/png" href="img/logo-icon.png">
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/fonts.css?v=20261223a">
-  <link rel="stylesheet" href="css/styles.css?v=20261223a">
+  <link rel="stylesheet" href="css/fonts.css?v=20261223b">
+  <link rel="stylesheet" href="css/styles.css?v=20261223b">
 </head>
 <body>
 
@@ -78,6 +79,7 @@
 
       <nav class="nav" id="nav" aria-label="Categorias">
         <a href="#/shishas" data-route="shishas">Shishas</a>
+        <a href="#/essencias" data-route="essencias">Essências</a>
         <a href="#/carvao" data-route="carvao">Carvão</a>
         <a href="#/acessorios" data-route="acessorios">Acessórios</a>
         <div class="nav__more">
@@ -126,6 +128,7 @@
     <nav class="mobile-nav">
       <a href="#/">Início</a>
       <a href="#/shishas">Shishas</a>
+      <a href="#/essencias">Essências</a>
       <a href="#/carvao">Carvão</a>
       <a href="#/acessorios">Acessórios</a>
       <a href="#/packs">Packs</a>
@@ -156,6 +159,7 @@
       <div>
         <h4>Loja</h4>
         <a href="#/shishas">Shishas</a>
+        <a href="#/essencias">Essências</a>
         <a href="#/carvao">Carvão</a>
         <a href="#/acessorios">Acessórios</a>
         <a href="#/packs">Packs</a>
@@ -169,6 +173,7 @@
         <h4>Contacto</h4>
         <a href="tel:+351910614646" id="footTel">910 614 646</a>
         <a href="https://wa.me/351910614646" target="_blank" rel="noopener">WhatsApp</a>
+        <a href="mailto:shishastoreamadora@gmail.com" id="footMail" style="overflow-wrap:anywhere">shishastoreamadora@gmail.com</a>
         <a href="https://www.instagram.com/shishaamadoraa/" target="_blank" rel="noopener" id="footIg">Instagram</a>
       </div>
     </div>
@@ -199,10 +204,11 @@
   <div class="toast" id="toast"></div>
 
 
-  <script src="js/data.js?v=20261223a"></script>
-  <script src="js/config.js?v=20261223a"></script>
-  <script src="js/store-data.js?v=20261223a"></script>
-  <script src="js/art.js?v=20261223a"></script>
-  <script src="js/app.js?v=20261223a"></script>
+  <script src="js/data.js?v=20261223b"></script>
+  <script src="js/config.js?v=20261223b"></script>
+  <script src="js/store-data.js?v=20261223b"></script>
+  <script src="js/art.js?v=20261223b"></script>
+  <script src="js/app.js?v=20261223b"></script>
+  <script src="js/vigia.js?v=20261223b"></script>
 </body>
 </html>
