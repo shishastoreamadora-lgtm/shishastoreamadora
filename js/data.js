@@ -10,7 +10,7 @@
 const STORE = {
   nome: "Shisha Store",
   cidade: "Amadora",
-  morada: "Rua João Hogan, nº 6 — Venda Nova, Amadora",
+  morada: "Rua João Hogan, nº 6A — Venda Nova, Amadora",
   telefone: "910 614 646",
   whatsapp: "351910614646",
   instagram: "https://www.instagram.com/shishaamadoraa/",

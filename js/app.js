@@ -327,7 +327,7 @@ SSDB.ready.then(() => {
           <table class="hours">${STORE.horario.map(([d, h]) => `<tr><td>${d}</td><td>${h}</td></tr>`).join("")}</table>
           <div class="loja__actions">
             <a class="btn btn--light" href="https://wa.me/${STORE.whatsapp}" target="_blank" rel="noopener">WhatsApp ${STORE.telefone}</a>
-            <a class="btn btn--outline-light" href="https://maps.google.com/?q=${encodeURIComponent("Rua João Hogan 6, Venda Nova, Amadora")}" target="_blank" rel="noopener">Como chegar</a>
+            <a class="btn btn--outline-light" href="https://maps.google.com/?q=${encodeURIComponent("Rua João Hogan 6A, Venda Nova, Amadora")}" target="_blank" rel="noopener">Como chegar</a>
           </div>
         </div>
         <div class="map">
