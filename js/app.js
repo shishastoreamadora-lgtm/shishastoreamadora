@@ -88,6 +88,7 @@ SSDB.ready.then(() => {
       <textarea name="texto" maxlength="600" rows="3" placeholder="${produto ? "O que achaste deste produto?" : "Como foi a tua experiência na loja?"}"></textarea>
       <input name="site" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="checkout__err" hidden></p>
+      <p class="small rform__aviso">Ao enviar, aceitas que o <b>nome que escreveste e a tua opinião sejam publicados</b> nesta loja, depois de lidos por nós. Podes usar só o primeiro nome e pedir para apagar quando quiseres. <a class="link" href="#/privacidade">Privacidade</a></p>
       <button class="btn btn--dark" type="submit">Enviar opinião</button>
       <p class="muted small">${REV_NOTA}</p>
     </form>`;
@@ -502,14 +503,14 @@ SSDB.ready.then(() => {
       <li><b>Encomendas:</b> nome, número de telemóvel, produtos, quantidades, valor e data. Servem para preparar a encomenda e contactá-lo sobre ela (fundamento: diligências pré-contratuais e execução do contrato — art. 6.º, n.º 1, al. b) do RGPD).</li>
       <li><b>Mensagens de WhatsApp:</b> quando decide enviar a encomenda pelo WhatsApp, recebemos a mensagem e o seu número.</li>
       <li><b>Opiniões:</b> nome (ou o nome que escolher), estrelas e texto. São publicadas na loja só depois de aprovadas (fundamento: o seu consentimento, que pode retirar a qualquer momento pedindo para apagar a opinião).</li>
-      <li><b>Proteção contra abusos:</b> para impedir envios automáticos em massa, guardamos uma versão codificada e irreversível do endereço IP de quem faz encomendas ou deixa opiniões (fundamento: interesse legítimo na segurança do site).</li>
+      <li><b>Proteção contra abusos:</b> para impedir envios automáticos em massa, guardamos durante 2 dias uma versão codificada, com chave secreta, do endereço IP de quem faz encomendas ou deixa opiniões (fundamento: interesse legítimo na segurança do site).</li>
     </ul>
     <p>Não pedimos registo, não fazemos perfis de clientes, não enviamos publicidade e não vendemos nem cedemos os seus dados a terceiros.</p>
     <h2>3. Durante quanto tempo guardamos</h2>
     <ul>
       <li>Encomendas: até 2 anos após o pedido, salvo se a lei (por exemplo, fiscal) exigir mais tempo.</li>
       <li>Opiniões: enquanto estiverem publicadas, ou até pedir que sejam apagadas.</li>
-      <li>IP codificado: até 2 anos, junto com a encomenda ou opinião a que diz respeito.</li>
+      <li>IP codificado: 2 dias; depois é apagado automaticamente, no máximo no dia seguinte.</li>
     </ul>
     <h2>4. Cookies e dados guardados no seu dispositivo</h2>
     <p><b>Essenciais (não precisam de consentimento).</b> Este site não usa cookies próprios. Guarda no seu navegador (armazenamento local) apenas o necessário para funcionar: o carrinho, os favoritos, a confirmação de idade, a sua escolha sobre o mapa, a confirmação para ver a secção de essências (só até fechar a página), uma cópia temporária do catálogo e a hora das opiniões que enviou (para evitar envios repetidos). Não guardamos aí o seu nome nem o seu telemóvel.</p>
